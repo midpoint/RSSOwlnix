@@ -83,6 +83,11 @@ public class Feed extends AbstractEntity implements IFeed {
   private List<INews> fNews;
   private List<ICategory> fCategories;
 
+  /* Podcast support */
+  private boolean fExplicitContent;
+  private boolean fPodcastCompleted;
+  private String fPodcastWebsite;
+
   /**
    * Creates a new Element of the type Feed. A Feed is visually represented in
    * the GUI by a relation of one to many to Elements of the type
@@ -509,6 +514,9 @@ public class Feed extends AbstractEntity implements IFeed {
           && (fTitle == null ? f.fTitle == null : fTitle.equals(f.fTitle))
           && fTTL == f.fTTL
           && (fWebmaster == null ? f.fWebmaster == null : fWebmaster.equals(f.fWebmaster))
+          && fExplicitContent == f.fExplicitContent
+          && fPodcastCompleted == f.fPodcastCompleted
+          && MergeUtils.equals(fPodcastWebsite, f.fPodcastWebsite)
           && (getProperties() == null ? f.getProperties() == null : getProperties().equals(f.getProperties()));
     }
   }
@@ -587,6 +595,54 @@ public class Feed extends AbstractEntity implements IFeed {
   @Override
   public synchronized IImage getImage() {
     return fImage;
+  }
+
+  /*
+   * @see org.rssowl.core.model.types.IFeed#isExplicitContent()
+   */
+  @Override
+  public synchronized boolean isExplicitContent() {
+    return fExplicitContent;
+  }
+
+  /*
+   * @see org.rssowl.core.model.types.IFeed#setExplicitContent(boolean)
+   */
+  @Override
+  public synchronized void setExplicitContent(boolean explicitContent) {
+    fExplicitContent = explicitContent;
+  }
+
+  /*
+   * @see org.rssowl.core.model.types.IFeed#isPodcastCompleted()
+   */
+  @Override
+  public synchronized boolean isPodcastCompleted() {
+    return fPodcastCompleted;
+  }
+
+  /*
+   * @see org.rssowl.core.model.types.IFeed#setPodcastCompleted(boolean)
+   */
+  @Override
+  public synchronized void setPodcastCompleted(boolean podcastCompleted) {
+    fPodcastCompleted = podcastCompleted;
+  }
+
+  /*
+   * @see org.rssowl.core.model.types.IFeed#getPodcastWebsite()
+   */
+  @Override
+  public synchronized URI getPodcastWebsite() {
+    return createURI(fPodcastWebsite);
+  }
+
+  /*
+   * @see org.rssowl.core.model.types.IFeed#setPodcastWebsite(java.net.URI)
+   */
+  @Override
+  public synchronized void setPodcastWebsite(URI podcastWebsite) {
+    fPodcastWebsite = getURIText(podcastWebsite);
   }
 
   /**
@@ -761,6 +817,9 @@ public class Feed extends AbstractEntity implements IFeed {
     fTitle = objectToMerge.getTitle();
     fTTL = objectToMerge.getTTL();
     fWebmaster = objectToMerge.getWebmaster();
+    fExplicitContent = objectToMerge.isExplicitContent();
+    fPodcastCompleted = objectToMerge.isPodcastCompleted();
+    fPodcastWebsite = getURIText(objectToMerge.getPodcastWebsite());
 
     ComplexMergeResult<?> propertiesResult = MergeUtils.mergeProperties(this, objectToMerge);
     if (updated || propertiesResult.isStructuralChange()) {
@@ -784,7 +843,10 @@ public class Feed extends AbstractEntity implements IFeed {
         MergeUtils.equals(fPublishDate, feed.getPublishDate()) &&
         MergeUtils.equals(fTitle, feed.getTitle()) &&
         MergeUtils.equals(fTTL, feed.getTTL()) &&
-        MergeUtils.equals(fWebmaster, feed.getWebmaster());
+        MergeUtils.equals(fWebmaster, feed.getWebmaster()) &&
+        fExplicitContent == feed.isExplicitContent() &&
+        fPodcastCompleted == feed.isPodcastCompleted() &&
+        MergeUtils.equals(fPodcastWebsite, getURIText(feed.getPodcastWebsite()));
   }
 
   /*

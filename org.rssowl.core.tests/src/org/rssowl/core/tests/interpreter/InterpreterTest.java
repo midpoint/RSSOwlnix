@@ -1084,4 +1084,68 @@ public class InterpreterTest {
     assertEquals("bpasero", news3.getAuthor().getName());
     assertEquals("RSSOwl 2.1 is in the making", news3.getTitle());
   }
+
+  /**
+   * Test a Podcast Feed with iTunes namespace.
+   *
+   * @throws Exception
+   */
+  @Test
+  @SuppressWarnings("nls")
+  public void testPodcast() throws Exception {
+    InputStream inS = getClass().getResourceAsStream("/data/interpreter/feed_podcast.xml");
+    IFeed feed = new Feed(new URI("http://www.data.interpreter.feed_podcast.xml"));
+    Owl.getInterpreter().interpret(inS, feed, null);
+
+    // Basic RSS fields
+    assertEquals("The Test Podcast", feed.getTitle());
+    assertEquals("A test podcast for RSSOwlnix podcast support testing.", feed.getDescription());
+    assertEquals(new URI("https://example.com/podcast"), feed.getHomepage());
+    assertEquals("en-us", feed.getLanguage());
+
+    // Podcast-specific fields from iTunes namespace
+    assertNotNull(feed.getImage());
+    assertEquals(new URI("https://example.com/podcast-image.jpg"), feed.getImage().getLink());
+
+    // Check explicit content
+    assertEquals(false, feed.isExplicitContent());
+
+    // Check podcast completed
+    assertEquals(false, feed.isPodcastCompleted());
+
+    // Check podcast website
+    assertEquals(new URI("https://example.com/podcast-image.jpg"), feed.getPodcastWebsite());
+
+    // Check categories
+    assertEquals(1, feed.getCategories().size());
+    assertEquals("Technology", feed.getCategories().get(0).getName());
+    assertEquals("tech.category", feed.getCategories().get(0).getDomain());
+
+    // Check author from itunes:author
+    assertNotNull(feed.getAuthor());
+    assertEquals("Test Author", feed.getAuthor().getName());
+
+    // Check properties for itunes:type and itunes:keywords
+    assertEquals("episodic", feed.getProperty("itunes.type"));
+    assertEquals("test, podcast, rssowl", feed.getProperty("itunes.keywords"));
+
+    // Check episodes (news items)
+    assertEquals(2, feed.getNews().size());
+
+    INews episode1 = feed.getNews().get(0);
+    assertEquals("Episode 1: Introduction", episode1.getTitle());
+    assertEquals(new URI("https://example.com/episode1"), episode1.getLink());
+    assertNotNull(episode1.getAttachments());
+    assertEquals(1, episode1.getAttachments().size());
+    assertEquals(new URI("https://example.com/episode1.mp3"), episode1.getAttachments().get(0).getLink());
+    assertEquals("audio/mpeg", episode1.getAttachments().get(0).getType());
+    assertEquals(12345678, episode1.getAttachments().get(0).getLength());
+
+    INews episode2 = feed.getNews().get(1);
+    assertEquals("Episode 2: Getting Started", episode2.getTitle());
+    assertEquals(new URI("https://example.com/episode2"), episode2.getLink());
+    assertNotNull(episode2.getAttachments());
+    assertEquals(1, episode2.getAttachments().size());
+    assertEquals(new URI("https://example.com/episode2.mp3"), episode2.getAttachments().get(0).getLink());
+  }
 }

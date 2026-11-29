@@ -95,6 +95,15 @@ public interface IFeed extends IEntity, MergeCapable<IFeed> {
   /** One of the fields in this type described as constant */
   public static final int CATEGORIES = 17;
 
+  /** One of the fields in this type described as constant - Podcast support: Explicit content */
+  public static final int EXPLICIT_CONTENT = 18;
+
+  /** One of the fields in this type described as constant - Podcast support: Podcast completed */
+  public static final int PODCAST_COMPLETED = 19;
+
+  /** One of the fields in this type described as constant - Podcast support: Podcast website */
+  public static final int PODCAST_WEBSITE = 20;
+
   /** Used by the skipDays Element */
   static final List<String> DAYS = new ArrayList<>(Arrays.asList(new String[] { "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday" })); //$NON-NLS-1$ //$NON-NLS-2$//$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$
 
@@ -729,6 +738,48 @@ public interface IFeed extends IEntity, MergeCapable<IFeed> {
    * @return The unique Link of this Feed.
    */
   URI getLink();
+
+  /**
+   * Returns TRUE if this podcast feed contains explicit content.
+   *
+   * @return TRUE if this podcast feed contains explicit content.
+   */
+  boolean isExplicitContent();
+
+  /**
+   * Sets whether this podcast feed contains explicit content.
+   *
+   * @param explicitContent TRUE if this podcast feed contains explicit content.
+   */
+  void setExplicitContent(boolean explicitContent);
+
+  /**
+   * Returns TRUE if this podcast feed is complete.
+   *
+   * @return TRUE if this podcast feed is complete.
+   */
+  boolean isPodcastCompleted();
+
+  /**
+   * Sets whether this podcast feed is complete.
+   *
+   * @param podcastCompleted TRUE if this podcast feed is complete.
+   */
+  void setPodcastCompleted(boolean podcastCompleted);
+
+  /**
+   * Returns the website URL of this podcast feed.
+   *
+   * @return the website URL of this podcast feed.
+   */
+  URI getPodcastWebsite();
+
+  /**
+   * Sets the website URL of this podcast feed.
+   *
+   * @param podcastWebsite the website URL of this podcast feed.
+   */
+  void setPodcastWebsite(URI podcastWebsite);
 
   /**
    * In addition to {@link #merge(IFeed)}, it also removes all the news that

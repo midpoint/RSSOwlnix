@@ -8,7 +8,7 @@
  **                                                                          **
  **   This program and the accompanying materials are made available under   **
  **   the terms of the Eclipse Public License v1.0 which accompanies this    **
- **   distribution, and is available at:                                     **
+ **   distribution, and is available at:                                       **
  **   http://www.rssowl.org/legal/epl-v10.html                               **
  **                                                                          **
  **   A copy is found in the file epl-v10.html and important notices to the  **
@@ -30,19 +30,39 @@ import org.rssowl.core.Owl;
 import org.rssowl.core.interpreter.INamespaceHandler;
 import org.rssowl.core.persist.ICategory;
 import org.rssowl.core.persist.IEntity;
+import org.rssowl.core.persist.IFeed;
+import org.rssowl.core.persist.IImage;
 import org.rssowl.core.persist.IModelFactory;
 import org.rssowl.core.persist.IPersistable;
 import org.rssowl.core.persist.IPerson;
+import org.rssowl.core.util.URIUtils;
 
+import java.net.URI;
 import java.util.Iterator;
 import java.util.List;
 
 /**
- * Handler for the iTunes Podcast Namespace (not all elements are covered!).
+ * Handler for the iTunes Podcast Namespace.
  * <p>
  * Namespace Prefix: itunes<br>
  * Namespace URI: http://www.itunes.com/dtds/podcast-1.0.dtd
  * </p>
+ *
+ * iTunes Podcast Elements supported:
+ * <ul>
+ * <li>itunes:author - Author of the podcast</li>
+ * <li>itunes:subtitle - Short description (1-4 sentences)</li>
+ * <li>itunes:summary - Detailed description</li>
+ * <li>itunes:owner/name - Owner name</li>
+ * <li>itunes:owner/email - Owner email</li>
+ * <li>itunes:image - Podcast image</li>
+ * <li>itunes:category - Category (text attribute)</li>
+ * <li>itunes:explicit - Explicit content (yes/no/clean)</li>
+ * <li>itunes:complete - Whether shown is complete (yes/no)</li>
+ * <li>itunes:block - Whether feed should be blocked (yes/no)</li>
+ * <li>itunes:type - Podcast type (episodic/serial)</li>
+ * <li>itunes:keywords - Comma-separated keywords</li>
+ * </ul>
  *
  * @author bpasero
  */
@@ -53,7 +73,9 @@ public class PodcastNamespaceHandler implements INamespaceHandler {
    * org.rssowl.core.model.types.IExtendableType)
    */
   @Override
-  public void processAttribute(Attribute attribute, IPersistable type) {}
+  public void processAttribute(Attribute attribute, IPersistable type) {
+    /* No namespace attributes to process */
+  }
 
   /*
    * @see org.rssowl.core.interpreter.INamespaceHandler#processElement(org.jdom.Element,
@@ -61,42 +83,147 @@ public class PodcastNamespaceHandler implements INamespaceHandler {
    */
   @Override
   public void processElement(Element element, IPersistable type) {
-    IModelFactory factory = Owl.getModelFactory();
+    /* Contribution only valid for feeds */
+    if (!(type instanceof IFeed))
+      return;
+    IFeed feed = (IFeed) type;
 
-    /* Category */
-    if ("category".equals(element.getName())) { //$NON-NLS-1$
+    String elementName = element.getName().toLowerCase();
 
-      /* Process Top-Category (Level 1) */
-      processCategory(element, type);
+    /* Author */
+    if ("author".equals(elementName)) {
+      IPerson author = feed.getAuthor();
+      if (author == null) {
+        IModelFactory factory = Owl.getModelFactory();
+        author = factory.createPerson(null, feed);
+      }
+      author.setName(element.getText());
+    }
 
-      /* Look for Subcategories (Level 2) */
-      List< ? > children = element.getChildren();
-      for (Iterator< ? > iter = children.iterator(); iter.hasNext();) {
-        Element child = (Element) iter.next();
-        if ("category".equals(child.getName())) //$NON-NLS-1$
-          processCategory(child, type);
+    /* Subtitle */
+    else if ("subtitle".equals(elementName)) {
+      String currentDesc = feed.getDescription();
+      String newDesc = element.getText();
+      if (newDesc != null && newDesc.length() > 0) {
+        if (currentDesc != null && currentDesc.length() > 0) {
+          feed.setDescription(currentDesc + "\n\n" + newDesc); //$NON-NLS-1$
+        } else {
+          feed.setDescription(newDesc);
+        }
       }
     }
 
-    /* Author */
-    else if ("author".equals(element.getName())) { //$NON-NLS-1$
-      IPerson person = factory.createPerson(null, type);
-      person.setName(element.getText());
+    /* Summary */
+    else if ("summary".equals(elementName)) {
+      feed.setDescription(element.getText());
+    }
+
+    /* Owner */
+    else if ("owner".equals(elementName)) {
+      IModelFactory factory = Owl.getModelFactory();
+      IPerson owner = factory.createPerson(null, feed);
+      processOwner(element, owner);
+    }
+
+    /* Image */
+    else if ("image".equals(elementName)) {
+      processImageElement(element, feed);
+    }
+
+    /* Category */
+    else if ("category".equals(elementName)) {
+      processCategory(element, feed);
+    }
+
+    /* Explicit */
+    else if ("explicit".equals(elementName)) {
+      String explicit = element.getText().toLowerCase();
+      feed.setExplicitContent("yes".equals(explicit) || "true".equals(explicit)); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    /* Complete */
+    else if ("complete".equals(elementName)) {
+      String complete = element.getText().toLowerCase();
+      feed.setPodcastCompleted("yes".equals(complete) || "true".equals(complete)); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    /* Block */
+    else if ("block".equals(elementName)) {
+      String block = element.getText().toLowerCase();
+      // Block is not currently supported as a feed field, could be used for filtering
+    }
+
+    /* Type */
+    else if ("type".equals(elementName)) {
+      // Store type in properties: "episodic" or "serial"
+      String type = element.getText().toLowerCase();
+      if ("episodic".equals(type) || "serial".equals(type)) { //$NON-NLS-1$ //$NON-NLS-2$
+        feed.setProperty("itunes.type", type); //$NON-NLS-1$
+      }
+    }
+
+    /* Keywords */
+    else if ("keywords".equals(elementName)) {
+      feed.setProperty("itunes.keywords", element.getText()); //$NON-NLS-1$
     }
   }
 
-  private void processCategory(Element element, IPersistable type) {
+  private void processOwner(Element ownerElement, IPerson owner) {
+    List<?> children = ownerElement.getChildren();
+    for (Iterator<?> iter = children.iterator(); iter.hasNext();) {
+      Element child = (Element) iter.next();
+      String name = child.getName().toLowerCase();
+
+      if ("name".equals(name)) {
+        owner.setName(child.getText());
+      } else if ("email".equals(name)) {
+        URI emailUri = URIUtils.createURI("mailto:" + child.getText()); //$NON-NLS-1$
+        if (emailUri != null) {
+          owner.setEmail(emailUri);
+        }
+      }
+    }
+  }
+
+  private void processImageElement(Element element, IFeed feed) {
+    String href = element.getAttributeValue("href"); //$NON-NLS-1$
+    if (href == null) {
+      href = element.getText();
+    }
+
+    if (href != null && href.length() > 0) {
+      URI imageUri = URIUtils.createURI(href);
+      if (imageUri != null) {
+        IModelFactory factory = Owl.getModelFactory();
+        IImage image = factory.createImage(feed);
+        image.setLink(imageUri);
+        feed.setImage(image);
+
+        // Also store as podcast website image
+        feed.setPodcastWebsite(imageUri);
+      }
+    }
+  }
+
+  private void processCategory(Element element, IFeed feed) {
     IModelFactory factory = Owl.getModelFactory();
 
-    ICategory category = factory.createCategory(null, (IEntity) type);
-    List< ? > attributes = element.getAttributes();
-    for (Iterator< ? > iter = attributes.iterator(); iter.hasNext();) {
-      Attribute attribute = (Attribute) iter.next();
-      String name = attribute.getName();
+    String text = element.getAttributeValue("text"); //$NON-NLS-1$
+    if (text != null && text.length() > 0) {
+      ICategory category = factory.createCategory(null, (IEntity) feed);
+      category.setName(text);
+      String idv = element.getAttributeValue("idv"); //$NON-NLS-1$
+      if (idv != null && idv.length() > 0) {
+        category.setDomain(idv);
+      }
+    }
 
-      if ("text".equals(name)) { //$NON-NLS-1$
-        category.setName(attribute.getValue());
-        break;
+    // Process subcategories
+    List<?> children = element.getChildren();
+    for (Iterator<?> iter = children.iterator(); iter.hasNext();) {
+      Element child = (Element) iter.next();
+      if ("category".equals(child.getName().toLowerCase())) { //$NON-NLS-1$
+        processCategory(child, feed);
       }
     }
   }

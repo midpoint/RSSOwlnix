@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>The Test Podcast</title>
+    <link>https://example.com/podcast</link>
+    <description>A test podcast for RSSOwlnix podcast support testing.</description>
+    <language>en-us</language>
+    <copyright>2024 Test Podcast</copyright>
+    <itunes:author>Test Author</itunes:author>
+    <itunes:subtitle>Testing podcast support</itunes:subtitle>
+    <itunes:summary>A test podcast for RSSOwlnix podcast support testing. This is the detailed summary.</itunes:summary>
+    <itunes:owner>
+      <itunes:name>Podcast Owner</itunes:name>
+      <itunes:email>owner@example.com</itunes:email>
+    </itunes:owner>
+    <itunes:image href="https://example.com/podcast-image.jpg"/>
+    <itunes:category text="Technology" idv="tech.category">
+      <itunes:category text="Podcasting" idv="podcasting.category"/>
+    </itunes:category>
+    <itunes:explicit>no</itunes:explicit>
+    <itunes:complete>no</itunes:complete>
+    <itunes:type>episodic</itunes:type>
+    <itunes:keywords>test, podcast, rssowl</itunes:keywords>
+    <itunes:block>no</itunes:block>
+    <item>
+      <title>Episode 1: Introduction</title>
+      <link>https://example.com/episode1</link>
+      <description>Welcome to episode 1!</description>
+      <enclosure url="https://example.com/episode1.mp3" length="12345678" type="audio/mpeg"/>
+      <pubDate>Mon, 01 Jan 2024 10:00:00 GMT</pubDate>
+      <itunes:duration>1234</itunes:duration>
+      <itunes:episodeType>full</itunes:episodeType>
+    </item>
+    <item>
+      <title>Episode 2: Getting Started</title>
+      <link>https://example.com/episode2</link>
+      <description>Welcome to episode 2!</description>
+      <enclosure url="https://example.com/episode2.mp3" length="23456789" type="audio/mpeg"/>
+      <pubDate>Wed, 03 Jan 2024 10:00:00 GMT</pubDate>
+      <itunes:duration>2345</itunes:duration>
+      <itunes:episodeType>full</itunes:episodeType>
+    </item>
+  </channel>
+</rss>
