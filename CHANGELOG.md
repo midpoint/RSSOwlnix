@@ -1,5 +1,17 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.3
+- added podcast subscription support with iTunes podcast namespace handling:
+  - explicit content detection (yes/no/clean)
+  - podcast completion status (complete/incomplete)
+  - podcast website URL
+  - owner name and email
+  - podcast image via itunes:image with href attribute support
+  - categories with text and idv attributes
+  - podcast type (episodic/serial) and keywords stored as properties
+  - subtitle and summary parsing
+- upgraded the version to 3.0.3
+
 # 3.0.2
 - persist keyboard shortcut changes immediately so custom bindings survive a forced quit, logoff, crash or power loss
 - rebuilt the Windows x86_64 installer as RSSOwlnix-3.0.2-win32.win32.x86_64-Setup.exe
