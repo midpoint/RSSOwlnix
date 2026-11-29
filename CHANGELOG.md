@@ -10,6 +10,7 @@ updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
   - categories with text and idv attributes
   - podcast type (episodic/serial) and keywords stored as properties
   - subtitle and summary parsing
+- fixed non-NLS string literal warnings in PodcastNamespaceHandler
 - upgraded the version to 3.0.3
 
 # 3.0.2
