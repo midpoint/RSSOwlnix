@@ -91,7 +91,7 @@ public class PodcastNamespaceHandler implements INamespaceHandler {
     String elementName = element.getName().toLowerCase();
 
     /* Author */
-    if ("author".equals(elementName)) {
+    if ("author".equals(elementName)) { //$NON-NLS-1$
       IPerson author = feed.getAuthor();
       if (author == null) {
         IModelFactory factory = Owl.getModelFactory();
@@ -101,7 +101,7 @@ public class PodcastNamespaceHandler implements INamespaceHandler {
     }
 
     /* Subtitle */
-    else if ("subtitle".equals(elementName)) {
+    else if ("subtitle".equals(elementName)) { //$NON-NLS-1$
       String currentDesc = feed.getDescription();
       String newDesc = element.getText();
       if (newDesc != null && newDesc.length() > 0) {
@@ -114,56 +114,56 @@ public class PodcastNamespaceHandler implements INamespaceHandler {
     }
 
     /* Summary */
-    else if ("summary".equals(elementName)) {
+    else if ("summary".equals(elementName)) { //$NON-NLS-1$
       feed.setDescription(element.getText());
     }
 
     /* Owner */
-    else if ("owner".equals(elementName)) {
+    else if ("owner".equals(elementName)) { //$NON-NLS-1$
       IModelFactory factory = Owl.getModelFactory();
       IPerson owner = factory.createPerson(null, feed);
       processOwner(element, owner);
     }
 
     /* Image */
-    else if ("image".equals(elementName)) {
+    else if ("image".equals(elementName)) { //$NON-NLS-1$
       processImageElement(element, feed);
     }
 
     /* Category */
-    else if ("category".equals(elementName)) {
+    else if ("category".equals(elementName)) { //$NON-NLS-1$
       processCategory(element, feed);
     }
 
     /* Explicit */
-    else if ("explicit".equals(elementName)) {
+    else if ("explicit".equals(elementName)) { //$NON-NLS-1$
       String explicit = element.getText().toLowerCase();
       feed.setExplicitContent("yes".equals(explicit) || "true".equals(explicit)); //$NON-NLS-1$ //$NON-NLS-2$
     }
 
     /* Complete */
-    else if ("complete".equals(elementName)) {
+    else if ("complete".equals(elementName)) { //$NON-NLS-1$
       String complete = element.getText().toLowerCase();
       feed.setPodcastCompleted("yes".equals(complete) || "true".equals(complete)); //$NON-NLS-1$ //$NON-NLS-2$
     }
 
     /* Block */
-    else if ("block".equals(elementName)) {
+    else if ("block".equals(elementName)) { //$NON-NLS-1$
       String block = element.getText().toLowerCase();
       // Block is not currently supported as a feed field, could be used for filtering
     }
 
     /* Type */
-    else if ("type".equals(elementName)) {
+    else if ("type".equals(elementName)) { //$NON-NLS-1$
       // Store type in properties: "episodic" or "serial"
-      String type = element.getText().toLowerCase();
-      if ("episodic".equals(type) || "serial".equals(type)) { //$NON-NLS-1$ //$NON-NLS-2$
-        feed.setProperty("itunes.type", type); //$NON-NLS-1$
+      String podcastType = element.getText().toLowerCase();
+      if ("episodic".equals(podcastType) || "serial".equals(podcastType)) { //$NON-NLS-1$ //$NON-NLS-2$
+        feed.setProperty("itunes.type", podcastType); //$NON-NLS-1$
       }
     }
 
     /* Keywords */
-    else if ("keywords".equals(elementName)) {
+    else if ("keywords".equals(elementName)) { //$NON-NLS-1$
       feed.setProperty("itunes.keywords", element.getText()); //$NON-NLS-1$
     }
   }
@@ -174,9 +174,9 @@ public class PodcastNamespaceHandler implements INamespaceHandler {
       Element child = (Element) iter.next();
       String name = child.getName().toLowerCase();
 
-      if ("name".equals(name)) {
+      if ("name".equals(name)) { //$NON-NLS-1$
         owner.setName(child.getText());
-      } else if ("email".equals(name)) {
+      } else if ("email".equals(name)) { //$NON-NLS-1$
         URI emailUri = URIUtils.createURI("mailto:" + child.getText()); //$NON-NLS-1$
         if (emailUri != null) {
           owner.setEmail(emailUri);
