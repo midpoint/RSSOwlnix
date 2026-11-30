@@ -43,7 +43,9 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: surefire-reports
-        path: '**/target/surefire-reports/**'
+        path: |
+          **/target/surefire-reports/**
+          **/target/work/data/.metadata/.log
         if-no-files-found: ignore
 
     - name: Zip p2 repository
