@@ -9,7 +9,7 @@ updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
 # 3.0.4
 - added inline playback of podcast audio and video episodes in the news detail view (HTML5 players, no download required)
-- fixed images in WeChat (mp.weixin.qq.com) articles not displaying: lazy-loaded `data-src` images are now resolved, and images from `*.qpic.cn` are fetched through the local proxy with a non-WeChat Referer, which the WeChat CDN requires
+- fixed images in WeChat (mp.weixin.qq.com) articles not displaying: lazy-loaded `data-src` images are now resolved, and images from `*.qpic.cn` are fetched through the local proxy without a Referer header, because the WeChat CDN substitutes a 140x140 placeholder for requests that carry a foreign Referer
 - automated release: GitHub Actions builds the product and publishes a release on every push to master and on manual runs
 - fixed the release workflow's p2 repository path (feature projects have no target/repository)
 - CI build no longer runs the RCP UI test suite, which needs a live Workbench and network access

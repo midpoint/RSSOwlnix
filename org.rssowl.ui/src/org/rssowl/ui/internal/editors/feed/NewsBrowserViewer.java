@@ -495,7 +495,7 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
     js.append("    img.setAttribute('data-rssowl-original', src);"); //$NON-NLS-1$
     js.append("    if (/mmbiz\\.qpic\\.cn|mmvideo\\.qpic\\.cn/i.test(src)) {"); //$NON-NLS-1$
     js.append("      var origin = window.location.protocol + '//' + window.location.host;"); //$NON-NLS-1$
-    js.append("      img.src = origin + '/?imageProxy=' + encodeURIComponent(src);"); //$NON-NLS-1$
+    js.append("      img.src = origin + '/?imageProxy=' + encodeURIComponent(src) + '&referer=';"); //$NON-NLS-1$
     js.append("      continue;"); //$NON-NLS-1$
     js.append("    }"); //$NON-NLS-1$
     js.append("    img.onerror = function() {"); //$NON-NLS-1$

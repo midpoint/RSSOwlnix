@@ -741,11 +741,14 @@ public final class ArticleExtractor {
   }
 
   private static void renderImage(Node node, StringBuilder result, URI base) {
+    /* Lazy-loading pages (e.g. WeChat) put a placeholder data: URI in src */
     String src = node.getAttribute("src"); //$NON-NLS-1$
-    if (src == null || src.trim().length() == 0) {
-      src = node.getAttribute("data-src"); //$NON-NLS-1$
-      if (src == null)
-        src = node.getAttribute("data-original"); //$NON-NLS-1$
+    if (src == null || src.trim().length() == 0 || src.trim().toLowerCase(Locale.ENGLISH).startsWith("data:")) { //$NON-NLS-1$
+      String lazy = node.getAttribute("data-src"); //$NON-NLS-1$
+      if (lazy == null || lazy.trim().length() == 0)
+        lazy = node.getAttribute("data-original"); //$NON-NLS-1$
+      if (lazy != null && lazy.trim().length() > 0)
+        src = lazy;
     }
 
     src = resolve(base, src);
