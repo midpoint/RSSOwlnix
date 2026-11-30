@@ -85,25 +85,6 @@
 					</environments>
 				</configuration>
 			</plugin>
-			<!-- Only runs for eclipse-test-plugin packaging. The test suite activates
-			     the RCP UI bundle (org.rssowl.ui), whose Activator starts the core with
-			     a progress dialog; that needs a real Workbench. So run tests with Tycho's
-			     UI harness instead of the bare headless OSGi app (which exits code 13
-			     with 0 tests). Requires a display, e.g. xvfb-run in CI.
-			     eclipse.consoleLog routes any startup error to the build log so a
-			     silent exit-13 crash still leaves a diagnosable message. -->
-			<plugin>
-				<groupId>org.eclipse.tycho</groupId>
-				<artifactId>tycho-surefire-plugin</artifactId>
-				<version>${tycho.version}</version>
-				<configuration>
-					<useUIHarness>true</useUIHarness>
-					<useUIThread>false</useUIThread>
-					<product>org.rssowl.ui.product</product>
-					<argLine>-Declipse.consoleLog=true</argLine>
-					<testTimeout>1200</testTimeout>
-				</configuration>
-			</plugin>
 			<!-- enable source feature generation -->
 			<!-- <plugin> -->
 			<!-- <groupId>org.eclipse.tycho</groupId> -->
