@@ -394,6 +394,36 @@ public class DefaultPreferences {
   /** Global: Deleted Labels (to ignore from synced feeds) */
   public static final String DELETED_LABELS = Preference.DELETED_LABELS.id();
 
+  /** Global: Enable AI Summary */
+  public static final String AI_SUMMARY_ENABLED = Preference.AI_SUMMARY_ENABLED.id();
+
+  /** Global: AI Summary API Base URL */
+  public static final String AI_SUMMARY_BASE_URL = Preference.AI_SUMMARY_BASE_URL.id();
+
+  /** Global: AI Summary API Key */
+  public static final String AI_SUMMARY_API_KEY = Preference.AI_SUMMARY_API_KEY.id();
+
+  /** Global: AI Summary Model */
+  public static final String AI_SUMMARY_MODEL = Preference.AI_SUMMARY_MODEL.id();
+
+  /** Global: AI Summary Output Language */
+  public static final String AI_SUMMARY_LANGUAGE = Preference.AI_SUMMARY_LANGUAGE.id();
+
+  /** Global: AI Summary Maximum Characters of Article Text */
+  public static final String AI_SUMMARY_MAX_CHARS = Preference.AI_SUMMARY_MAX_CHARS.id();
+
+  /** Global: AI Summary Request Timeout in Seconds */
+  public static final String AI_SUMMARY_TIMEOUT = Preference.AI_SUMMARY_TIMEOUT.id();
+
+  /** Global: AI Summary Temperature */
+  public static final String AI_SUMMARY_TEMPERATURE = Preference.AI_SUMMARY_TEMPERATURE.id();
+
+  /** Global: AI Summary Fetch Full Article Text */
+  public static final String AI_SUMMARY_FETCH_FULL_TEXT = Preference.AI_SUMMARY_FETCH_FULL_TEXT.id();
+
+  /** Global: AI Summary Custom Instructions */
+  public static final String AI_SUMMARY_PROMPT = Preference.AI_SUMMARY_PROMPT.id();
+
   /**
    * Eclipse Preferences Follow
    */

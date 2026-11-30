@@ -60,8 +60,12 @@ import org.eclipse.swt.browser.Browser;
 import org.eclipse.swt.browser.BrowserFunction;
 import org.eclipse.swt.browser.ProgressEvent;
 import org.eclipse.swt.browser.ProgressListener;
+import org.eclipse.swt.dnd.Clipboard;
+import org.eclipse.swt.dnd.TextTransfer;
+import org.eclipse.swt.dnd.Transfer;
 import org.eclipse.swt.events.DisposeEvent;
 import org.eclipse.swt.graphics.Point;
+import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Event;
@@ -109,6 +113,7 @@ import org.rssowl.ui.internal.EntityGroupItem;
 import org.rssowl.ui.internal.ILinkHandler;
 import org.rssowl.ui.internal.OwlUI;
 import org.rssowl.ui.internal.OwlUI.Layout;
+import org.rssowl.ui.internal.actions.AiSummaryAction;
 import org.rssowl.ui.internal.actions.ArchiveNewsAction;
 import org.rssowl.ui.internal.actions.AutomateFilterAction;
 import org.rssowl.ui.internal.actions.CreateFilterAction.PresetAction;
@@ -123,6 +128,8 @@ import org.rssowl.ui.internal.dialogs.SearchNewsDialog;
 import org.rssowl.ui.internal.editors.feed.NewsBrowserLabelProvider.Dynamic;
 import org.rssowl.ui.internal.undo.NewsStateOperation;
 import org.rssowl.ui.internal.undo.StickyOperation;
+import org.rssowl.ui.internal.ai.AiSummaryFormatter;
+import org.rssowl.ui.internal.ai.AiSummaryService;
 import org.rssowl.ui.internal.undo.UndoStack;
 import org.rssowl.ui.internal.util.ArticleExtractor;
 import org.rssowl.ui.internal.util.CBrowser;
@@ -412,6 +419,8 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
     fBrowser.addLinkHandler(RELATED_NEWS_MENU_HANDLER_ID, this);
     fBrowser.addLinkHandler(NEXT_PAGE_HANDLER_ID, this);
     fBrowser.addLinkHandler(SCROLL_NEXT_PAGE_HANDLER_ID, this);
+    fBrowser.addLinkHandler(AiSummaryFormatter.REFRESH_HANDLER_ID, this);
+    fBrowser.addLinkHandler(AiSummaryFormatter.COPY_HANDLER_ID, this);
 
     /* Forward key strokes from the browser to the workbench key bindings */
     try {
@@ -706,6 +715,12 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
           /* Show only when internal browser is used */
           if (!fCurrentSelection.isEmpty() && !OwlUI.useExternalBrowser())
             manager.add(new OpenInExternalBrowserAction(fCurrentSelection));
+        }
+
+        /* AI Summary */
+        if (!fCurrentSelection.isEmpty() && !ModelUtils.isEntityGroupSelected(fCurrentSelection)) {
+          manager.add(new Separator("ai")); //$NON-NLS-1$
+          manager.add(new AiSummaryAction(fCurrentSelection, fBrowser.getControl().getShell(), NewsBrowserViewer.this));
         }
 
         /* Attachments */
@@ -1270,6 +1285,23 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
       INews news = getNews(query);
       if (news != null)
         transformNews(news);
+    }
+
+    /* Regenerate AI Summary */
+    else if (queryProvided && AiSummaryFormatter.REFRESH_HANDLER_ID.equals(id)) {
+      INews news = getNews(query);
+      if (news != null)
+        AiSummaryAction.regenerate(news, fBrowser.getControl().getShell(), this);
+    }
+
+    /* Copy AI Summary */
+    else if (queryProvided && AiSummaryFormatter.COPY_HANDLER_ID.equals(id)) {
+      INews news = getNews(query);
+      if (news != null) {
+        String summary = AiSummaryService.getCachedSummary(news);
+        if (summary != null)
+          copyToClipboard(summary);
+      }
     }
 
     /* Reveal Next Page */
@@ -2055,6 +2087,91 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
       super.setContentProvider(contentProvider);
     } finally {
       fBlockRefresh = false;
+    }
+  }
+
+  /**
+   * Refreshes the article view if it currently displays the given news so that
+   * a cached AI summary becomes visible.
+   *
+   * @param newsId the ID of the news.
+   * @return <code>true</code> if the article view was refreshed.
+   */
+  public boolean showSummary(long newsId) {
+    if (!fViewModel.hasNews(newsId) || !fViewModel.isNewsVisible(newsId))
+      return false;
+
+    String url = fBrowser.getControl().getUrl();
+    if (!fServer.isDisplayOperation(url))
+      return false;
+
+    INews news = resolve(newsId);
+    if (news == null)
+      return false;
+
+    String summary = AiSummaryService.getCachedSummary(news);
+    if (summary == null)
+      return false;
+
+    /* Insert the box without reloading the page to keep the scroll position */
+    String html = AiSummaryFormatter.toHtml(summary, newsId, true);
+    StringBuilder js = new StringBuilder();
+    js.append("var content = document.getElementById('").append(Dynamic.CONTENT.getId(newsId)).append("'); "); //$NON-NLS-1$ //$NON-NLS-2$
+    js.append("if (content) { "); //$NON-NLS-1$
+    js.append("var old = document.getElementById('aiSummary").append(newsId).append("'); "); //$NON-NLS-1$ //$NON-NLS-2$
+    js.append("if (old && old.parentNode) old.parentNode.removeChild(old); "); //$NON-NLS-1$
+    js.append("content.insertAdjacentHTML('afterbegin', '").append(escapeForJs(html)).append("'); "); //$NON-NLS-1$ //$NON-NLS-2$
+    js.append("}"); //$NON-NLS-1$
+
+    if (!fBrowser.execute(js.toString(), "showAiSummary")) //$NON-NLS-1$
+      refresh();
+
+    return true;
+  }
+
+  private String escapeForJs(String str) {
+    StringBuilder result = new StringBuilder(str.length() + 16);
+
+    for (int i = 0; i < str.length(); i++) {
+      char c = str.charAt(i);
+      switch (c) {
+        case '\\':
+          result.append("\\\\"); //$NON-NLS-1$
+          break;
+        case '\'':
+          result.append("\\'"); //$NON-NLS-1$
+          break;
+        case '"':
+          result.append("\\\""); //$NON-NLS-1$
+          break;
+        case '\n':
+          result.append("\\n"); //$NON-NLS-1$
+          break;
+        case '\r':
+          break;
+        case '\t':
+          result.append("\\t"); //$NON-NLS-1$
+          break;
+        default:
+          result.append(c);
+      }
+    }
+
+    String escaped = result.toString();
+
+    /* XULRunner decodes % sequences, so mask them */
+    if (CBrowser.isMozillaRunningOnWindows())
+      escaped = StringUtils.replaceAll(escaped, "%", "%25"); //$NON-NLS-1$ //$NON-NLS-2$
+
+    return escaped;
+  }
+
+  private void copyToClipboard(String text) {
+    Clipboard clipboard = new Clipboard(Display.getDefault());
+    try {
+      clipboard.setContents(new String[] { text }, new Transfer[] { TextTransfer.getInstance() });
+    } finally {
+      clipboard.dispose();
     }
   }
 

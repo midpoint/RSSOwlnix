@@ -494,6 +494,14 @@
                id="org.rssowl.ui.preferences.keywords.Language">
          </keywordReference>
       </page>
+      <page
+            class="org.rssowl.ui.internal.dialogs.preferences.AiSummaryPreferencePage"
+            id="org.rssowl.ui.AiSummaryPreferences"
+            name="%page.name.10">
+         <keywordReference
+               id="org.rssowl.ui.preferences.keywords.AiSummary">
+         </keywordReference>
+      </page>
    </extension>
    <extension
          point="org.eclipse.ui.keywords">
@@ -537,6 +545,10 @@
       <keyword
             id="org.rssowl.ui.preferences.keywords.Language"
             label="%keyword.label.9">
+      </keyword>
+      <keyword
+            id="org.rssowl.ui.preferences.keywords.AiSummary"
+            label="%keyword.label.10">
       </keyword>
    </extension>
    <extension

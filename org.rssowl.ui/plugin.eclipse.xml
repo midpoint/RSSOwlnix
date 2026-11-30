@@ -338,6 +338,15 @@
                id="org.rssowl.ui.preferences.keywords.Sharing">
          </keywordReference>
       </page>
+      <page
+            category="org.rssowl.ui.OverviewPreferences"
+            class="org.rssowl.ui.internal.dialogs.preferences.AiSummaryPreferencePage"
+            id="org.rssowl.ui.AiSummaryPreferences"
+            name="%page.name.10">
+         <keywordReference
+               id="org.rssowl.ui.preferences.keywords.AiSummary">
+         </keywordReference>
+      </page>
    </extension>
    <extension
          point="org.eclipse.ui.keywords">
@@ -371,6 +380,10 @@
       <keyword
             id="org.rssowl.ui.preferences.keywords.Sharing"
             label="%keyword.label.8">
+      </keyword>
+      <keyword
+            id="org.rssowl.ui.preferences.keywords.AiSummary"
+            label="%keyword.label.10">
       </keyword>
    </extension>
    <extension

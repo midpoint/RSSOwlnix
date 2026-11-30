@@ -107,6 +107,7 @@ import org.rssowl.ui.internal.FolderNewsMark;
 import org.rssowl.ui.internal.OwlUI;
 import org.rssowl.ui.internal.OwlUI.Layout;
 import org.rssowl.ui.internal.StatusLineUpdater;
+import org.rssowl.ui.internal.actions.AiSummaryAction;
 import org.rssowl.ui.internal.actions.ArchiveNewsAction;
 import org.rssowl.ui.internal.actions.AutomateFilterAction;
 import org.rssowl.ui.internal.actions.CreateFilterAction.PresetAction;
@@ -961,6 +962,12 @@ public class NewsTableControl implements IFeedViewPart {
         /* Attachments */
         {
           ApplicationActionBarAdvisor.fillAttachmentsMenu(manager, selection, new SameShellProvider(fViewer.getTree().getShell()), false);
+        }
+
+        /* AI Summary */
+        if (!selection.isEmpty() && !isEntityGroupSelected) {
+          manager.add(new Separator("ai")); //$NON-NLS-1$
+          manager.add(new AiSummaryAction(selection, fViewer.getTree().getShell()));
         }
 
         /* Mark / Label */

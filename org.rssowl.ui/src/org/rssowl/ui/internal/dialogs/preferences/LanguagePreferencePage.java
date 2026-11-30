@@ -74,6 +74,7 @@ public class LanguagePreferencePage extends PreferencePage implements IWorkbench
       "org.rssowl.core.persist.messages", //$NON-NLS-1$
       "org.rssowl.core.util.messages", //$NON-NLS-1$
       "org.rssowl.ui.internal.actions.messages", //$NON-NLS-1$
+      "org.rssowl.ui.internal.ai.messages", //$NON-NLS-1$
       "org.rssowl.ui.internal.dialogs.bookmark.messages", //$NON-NLS-1$
       "org.rssowl.ui.internal.dialogs.cleanup.messages", //$NON-NLS-1$
       "org.rssowl.ui.internal.dialogs.exporter.messages", //$NON-NLS-1$

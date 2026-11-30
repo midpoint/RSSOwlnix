@@ -391,6 +391,36 @@ public enum Preference {
   /** Global: Deleted Labels (to ignore from synced feeds) */
   DELETED_LABELS("org.rssowl.pref.DeletedLabels", IPreferenceType.STRINGS), //$NON-NLS-1$
 
+  /** Global: Enable AI Summary */
+  AI_SUMMARY_ENABLED("org.rssowl.pref.AiSummaryEnabled", IPreferenceType.BOOLEAN), //$NON-NLS-1$
+
+  /** Global: AI Summary API Base URL */
+  AI_SUMMARY_BASE_URL("org.rssowl.pref.AiSummaryBaseUrl", IPreferenceType.STRING), //$NON-NLS-1$
+
+  /** Global: AI Summary API Key */
+  AI_SUMMARY_API_KEY("org.rssowl.pref.AiSummaryApiKey", IPreferenceType.STRING), //$NON-NLS-1$
+
+  /** Global: AI Summary Model */
+  AI_SUMMARY_MODEL("org.rssowl.pref.AiSummaryModel", IPreferenceType.STRING), //$NON-NLS-1$
+
+  /** Global: AI Summary Output Language */
+  AI_SUMMARY_LANGUAGE("org.rssowl.pref.AiSummaryLanguage", IPreferenceType.STRING), //$NON-NLS-1$
+
+  /** Global: AI Summary Maximum Characters of Article Text */
+  AI_SUMMARY_MAX_CHARS("org.rssowl.pref.AiSummaryMaxChars", IPreferenceType.INTEGER), //$NON-NLS-1$
+
+  /** Global: AI Summary Request Timeout in Seconds */
+  AI_SUMMARY_TIMEOUT("org.rssowl.pref.AiSummaryTimeout", IPreferenceType.INTEGER), //$NON-NLS-1$
+
+  /** Global: AI Summary Temperature */
+  AI_SUMMARY_TEMPERATURE("org.rssowl.pref.AiSummaryTemperature", IPreferenceType.STRING), //$NON-NLS-1$
+
+  /** Global: AI Summary Fetch Full Article Text */
+  AI_SUMMARY_FETCH_FULL_TEXT("org.rssowl.pref.AiSummaryFetchFullText", IPreferenceType.BOOLEAN), //$NON-NLS-1$
+
+  /** Global: AI Summary Custom Instructions */
+  AI_SUMMARY_PROMPT("org.rssowl.pref.AiSummaryPrompt", IPreferenceType.STRING), //$NON-NLS-1$
+
   /******************************
    * Eclipse Preferences Follow *
    ******************************/

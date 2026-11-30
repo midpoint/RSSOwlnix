@@ -75,6 +75,8 @@ import org.rssowl.ui.internal.ApplicationServer;
 import org.rssowl.ui.internal.EntityGroup;
 import org.rssowl.ui.internal.FolderNewsMark.FolderNewsMarkReference;
 import org.rssowl.ui.internal.OwlUI;
+import org.rssowl.ui.internal.ai.AiSummaryFormatter;
+import org.rssowl.ui.internal.ai.AiSummaryService;
 import org.rssowl.ui.internal.editors.feed.NewsBrowserViewer.PageLatch;
 import org.rssowl.ui.internal.util.CBrowser;
 import org.rssowl.ui.internal.util.MBrowserEmbedded;
@@ -594,6 +596,16 @@ public class NewsBrowserLabelProvider extends LabelProvider {
 
     /* Restrict the style of embedded Paragraphs */
     writer.write("div.content p { margin-top: 0 !important; padding-top: 0 !important; margin-left: 0 !important; padding-left: 0 !important; }\n"); //$NON-NLS-1$
+
+    /* AI Summary */
+    writer.write("div.aiSummary { margin: 0 0 15px 0; padding: 10px 12px; border: 1px solid #d9e2ec; border-left: 4px solid #4a90d9; background-color: #f5f8fc; border-radius: 3px; }\n"); //$NON-NLS-1$
+    writer.write("div.aiSummaryTitle { font-weight: bold; color: #4a6fa5; margin-bottom: 6px; }\n"); //$NON-NLS-1$
+    writer.write("div.aiSummaryBody p { margin: 0 0 0.6em 0 !important; padding: 0 !important; line-height: 1.6; }\n"); //$NON-NLS-1$
+    writer.write("div.aiSummaryBody ul { margin: 0.2em 0 0 0; padding-left: 1.4em; }\n"); //$NON-NLS-1$
+    writer.write("div.aiSummaryBody li { margin: 0 0 0.35em 0; line-height: 1.55; }\n"); //$NON-NLS-1$
+    writer.write("div.aiSummaryActions { margin-top: 8px; font-size: 0.85em; }\n"); //$NON-NLS-1$
+    writer.write("a.aiSummaryAction { color: #4a6fa5; margin-right: 2px; }\n"); //$NON-NLS-1$
+    writer.write("span.aiSummarySeparator { color: #9aa8b8; margin: 0 6px; }\n"); //$NON-NLS-1$
 
     /* Comfortable layout for locally extracted article content */
     writer.write("div.content .rssowl-article { line-height: 1.7; }\n"); //$NON-NLS-1$
@@ -1132,6 +1144,9 @@ public class NewsBrowserLabelProvider extends LabelProvider {
 
         /* Content is provided and should be displayed */
         if (!fHeadlinesOnly) {
+          /* AI generated summary, if available */
+          fillAiSummary(builder, news, withInternalLinks);
+
           /* Podcast media enclosures (playable inline) */
           builder.append(renderMediaEnclosures(news));
 
@@ -1540,6 +1555,15 @@ public class NewsBrowserLabelProvider extends LabelProvider {
       else
         span(builder, StringUtils.htmlEscape(label.getName()), null, label.getColor());
     }
+  }
+
+  private void fillAiSummary(StringBuilder builder, INews news, boolean withInternalLinks) {
+    if (!AiSummaryService.getConfig().enabled)
+      return;
+
+    String summary = AiSummaryService.getCachedSummary(news);
+    if (summary != null)
+      builder.append(AiSummaryFormatter.toHtml(summary, news.getId(), withInternalLinks));
   }
 
   private void div(StringBuilder builder, String cssClass) {

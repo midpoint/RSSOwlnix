@@ -29,6 +29,11 @@ import org.rssowl.core.util.ExternalMessages;
 
 public class Messages extends NLS {
   private static final String BUNDLE_NAME = "org.rssowl.ui.internal.actions.messages"; //$NON-NLS-1$
+  public static String AiSummaryAction_CONFIRM_REGENERATE;
+  public static String AiSummaryAction_FAILED;
+  public static String AiSummaryAction_GENERATING;
+  public static String AiSummaryAction_NOT_CONFIGURED;
+  public static String AiSummaryAction_TITLE;
   public static String ArchiveNewsAction_ARCHIVE;
   public static String ArchiveNewsAction_ARCHIVE_NEWS;
   public static String ArchiveNewsAction_ARCHIVE_NEWS_BINDING;

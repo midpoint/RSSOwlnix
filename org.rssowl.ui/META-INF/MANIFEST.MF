@@ -8,7 +8,8 @@ Bundle-Vendor: %Bundle-Vendor
 Require-Bundle: org.rssowl.core,
  org.eclipse.core.runtime,
  org.eclipse.core.jobs,
- org.eclipse.ui
+ org.eclipse.ui,
+ org.rssowl.lib.httpclient
 Import-Package: javax.swing.text,
  javax.swing.text.html,
  javax.swing.text.html.parser
@@ -19,6 +20,7 @@ Export-Package: org.rssowl.ui.dialogs.properties,
  org.rssowl.ui.filter,
  org.rssowl.ui.internal,
  org.rssowl.ui.internal.actions,
+ org.rssowl.ui.internal.ai,
  org.rssowl.ui.internal.dialogs,
  org.rssowl.ui.internal.dialogs.bookmark,
  org.rssowl.ui.internal.dialogs.cleanup,

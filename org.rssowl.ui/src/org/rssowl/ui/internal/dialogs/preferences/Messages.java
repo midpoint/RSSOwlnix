@@ -29,6 +29,24 @@ import org.rssowl.core.util.ExternalMessages;
 
 public class Messages extends NLS {
   private static final String BUNDLE_NAME = "org.rssowl.ui.internal.dialogs.preferences.messages"; //$NON-NLS-1$
+  public static String AiSummaryPreferencePage_API_KEY;
+  public static String AiSummaryPreferencePage_BASE_URL;
+  public static String AiSummaryPreferencePage_DESCRIPTION;
+  public static String AiSummaryPreferencePage_ENABLED;
+  public static String AiSummaryPreferencePage_FETCH_FULL_TEXT;
+  public static String AiSummaryPreferencePage_INSTRUCTIONS;
+  public static String AiSummaryPreferencePage_INVALID_MODEL;
+  public static String AiSummaryPreferencePage_INVALID_TEMPERATURE;
+  public static String AiSummaryPreferencePage_INVALID_URL;
+  public static String AiSummaryPreferencePage_LANGUAGE;
+  public static String AiSummaryPreferencePage_MAX_CHARS;
+  public static String AiSummaryPreferencePage_MODEL;
+  public static String AiSummaryPreferencePage_TEMPERATURE;
+  public static String AiSummaryPreferencePage_TEST;
+  public static String AiSummaryPreferencePage_TESTING;
+  public static String AiSummaryPreferencePage_TEST_FAILED;
+  public static String AiSummaryPreferencePage_TEST_SUCCESS;
+  public static String AiSummaryPreferencePage_TIMEOUT;
   public static String BrowserPreferencePage_BLOCK_POPUPS;
   public static String BrowserPreferencePage_BROWSE;
   public static String BrowserPreferencePage_BROWSER_PARAMETER_SUPPORT;

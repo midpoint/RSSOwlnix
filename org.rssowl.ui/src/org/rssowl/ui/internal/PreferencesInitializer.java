@@ -54,6 +54,9 @@ public class PreferencesInitializer implements IPreferencesInitializer {
     /* Default Globals */
     initGlobalDefaults(defaultScope);
 
+    /* Default AI Summary Settings */
+    initAiSummaryDefaults(defaultScope);
+
     /* Default Eclipse Globals */
     initGlobalEclipseDefaults(defaultScope);
 
@@ -277,5 +280,21 @@ public class PreferencesInitializer implements IPreferencesInitializer {
     defaultScope.putInteger(Preference.TOOLBAR_MODE.id(), CoolBarAdvisor.CoolBarMode.IMAGE_TEXT_VERTICAL.ordinal());
     defaultScope.putInteger(Preference.DEFAULT_NEXT_ACTION.id(), NavigationActionType.NEXT_UNREAD_NEWS.ordinal());
     defaultScope.putInteger(Preference.DEFAULT_PREVIOUS_ACTION.id(), NavigationActionType.PREVIOUS_UNREAD_NEWS.ordinal());
+  }
+
+  /**
+   * @param defaultScope the container for preferences to fill.
+   */
+  protected void initAiSummaryDefaults(IPreferenceScope defaultScope) {
+    defaultScope.putBoolean(Preference.AI_SUMMARY_ENABLED.id(), false);
+    defaultScope.putString(Preference.AI_SUMMARY_BASE_URL.id(), "https://api.openai.com/v1"); //$NON-NLS-1$
+    defaultScope.putString(Preference.AI_SUMMARY_API_KEY.id(), ""); //$NON-NLS-1$
+    defaultScope.putString(Preference.AI_SUMMARY_MODEL.id(), "gpt-4o-mini"); //$NON-NLS-1$
+    defaultScope.putString(Preference.AI_SUMMARY_LANGUAGE.id(), ""); //$NON-NLS-1$
+    defaultScope.putInteger(Preference.AI_SUMMARY_MAX_CHARS.id(), 6000);
+    defaultScope.putInteger(Preference.AI_SUMMARY_TIMEOUT.id(), 60);
+    defaultScope.putString(Preference.AI_SUMMARY_TEMPERATURE.id(), "0.3"); //$NON-NLS-1$
+    defaultScope.putBoolean(Preference.AI_SUMMARY_FETCH_FULL_TEXT.id(), true);
+    defaultScope.putString(Preference.AI_SUMMARY_PROMPT.id(), ""); //$NON-NLS-1$
   }
 }
