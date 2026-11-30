@@ -3,22 +3,35 @@ name: Build RSSOwlnix
 on:
   push:
     branches: [ master ]
-    tags: [ 'v*' ]
   pull_request:
     branches: [ master ]
   workflow_dispatch:
     # 允许手动触发
 
+# Serialize runs on the same ref so two pushes cannot compute the same version.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Write access is needed to push the version bump commit back to master.
+    permissions:
+      contents: write
     strategy:
       matrix:
         java: [ '21' ]
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      sha: ${{ steps.version.outputs.sha }}
 
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
 
     - name: Set up JDK ${{ matrix.java }}
       uses: actions/setup-java@v4
@@ -32,6 +45,34 @@ jobs:
         path: ~/.m2/repository
         key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
         restore-keys: ${{ runner.os }}-m2
+
+    - name: Bump version
+      id: version
+      if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+      run: |
+        # Next version = highest of (latest v* tag, version in the product file) + 1 patch.
+        tag_version=$(git tag --list 'v*' --sort=-v:refname | head -n1 | sed 's/^v//')
+        source_version=$(sed -n 's/.* version="\([0-9][0-9.]*\)".*/\1/p' releng/product/rssowlnix.product | head -n1)
+        if [ -n "$tag_version" ]; then
+          base=$(printf '%s\n%s\n' "$tag_version" "$source_version" | sort -V | tail -n1)
+        else
+          base="$source_version"
+        fi
+        major=${base%%.*}
+        rest=${base#*.}
+        minor=${rest%%.*}
+        patch=${rest#*.}
+        version="$major.$minor.$((patch + 1))"
+
+        bash .github/scripts/bump-version.sh "$version" "${tag_version:+v$tag_version}"
+
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git commit -am "Release $version [skip ci]"
+
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+        echo "tag=v$version" >> "$GITHUB_OUTPUT"
+        echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
     - name: Build with Maven
       # Tests are skipped: the 74-class RCP UI suite needs a live Workbench and
@@ -65,11 +106,17 @@ jobs:
           rssowlnix-p2-repository.zip
         if-no-files-found: warn
 
+    # Only push the version bump once the build and its artifacts succeeded.
+    # [skip ci] keeps this commit from triggering another build.
+    - name: Push version bump
+      if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+      run: git push origin "HEAD:master"
+
   release:
     runs-on: ubuntu-latest
     needs: [build]
-    # PRs from forks have no write permission; release only on push/dispatch.
-    if: github.event_name != 'pull_request'
+    # PRs from forks have no write permission; release only on master push/dispatch.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
     permissions:
       contents: write
 
@@ -80,16 +127,12 @@ jobs:
         name: release-files
         path: release-files
 
-    - name: Determine release tag from CHANGELOG
-      id: version
-      run: |
-        version=$(grep -m1 '^# ' CHANGELOG.md | sed 's/^# //' | tr -d '\r')
-        echo "tag=v${version}" >> "$GITHUB_OUTPUT"
-
-    - name: Upload release artifacts
+    - name: Publish release
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: ${{ steps.version.outputs.tag }}
+        tag_name: ${{ needs.build.outputs.tag }}
+        target_commitish: ${{ needs.build.outputs.sha }}
+        name: RSSOwlnix ${{ needs.build.outputs.version }}
         files: release-files/**/*
         generate_release_notes: true
       env:
