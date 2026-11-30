@@ -71,9 +71,26 @@ Added `testPodcast()` test method that verifies:
 - Properties for itunes:type and itunes:keywords
 - Episodes (news items) with enclosures
 
+### Phase 4: Inline Playback ✅ DONE
+
+Podcast audio/video enclosures are rendered as inline HTML5 players directly in
+the news detail view — no download required.
+
+**File: `org.rssowl.ui/src/org/rssowl/ui/internal/editors/feed/NewsBrowserLabelProvider.java`**
+- Added `renderMediaEnclosures(INews)` (public static) that detects audio (`audio/*`
+  or common audio file extensions) and video (`video/*` or extensions) attachments,
+  resolves relative URLs against the news base/feed link, and emits `<audio controls>`
+  / `<video controls>` markup using the existing `rssowl-video` CSS class.
+- The initial news HTML now prepends these players inside the content div.
+
+**File: `org.rssowl.ui/src/org/rssowl/ui/internal/editors/feed/NewsBrowserViewer.java`**
+- `fillNewsContent` (expand) and `showTransformation` (full-content) prepend the
+  same players so they survive the `CONTENT.innerHTML` replacements. Collapsing
+  still clears content as before.
+
 ## Future Enhancements (Not Implemented)
 
-### Phase 4: UI Enhancements (Future)
+### Phase 4b: UI Enhancements (Future)
 - Podcast feed preference page
 - Auto-download episodes setting
 - Storage location for downloaded episodes

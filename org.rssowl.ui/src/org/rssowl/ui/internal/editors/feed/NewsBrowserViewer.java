@@ -1472,6 +1472,12 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
       description = emptyDescription.toString();
     }
 
+    /* Prepend inline media enclosures (podcast audio / video) so they persist
+       across the innerHTML replacement performed above */
+    String media = NewsBrowserLabelProvider.renderMediaEnclosures(news);
+    if (StringUtils.isSet(media))
+      description = media + description;
+
     js.append(getElementById(Dynamic.CONTENT.getId(news)).append(".innerHTML = '" + escapeForInnerHtml(description) + "'; ")); //$NON-NLS-1$ //$NON-NLS-2$
   }
 
@@ -1782,6 +1788,11 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
       result = ((NewsBrowserLabelProvider) labelProvider).prepareNewsContent(result);
       result = ((NewsBrowserLabelProvider) labelProvider).highlightSearchTermsIfNecessary(result);
     }
+
+    /* Keep podcast media players visible after full-content transformation */
+    String media = NewsBrowserLabelProvider.renderMediaEnclosures(news);
+    if (StringUtils.isSet(media))
+      result = media + result;
 
     /* Guard against the news no longer being displayed while loading */
     StringBuilder content = getElementById(Dynamic.CONTENT.getId(news));

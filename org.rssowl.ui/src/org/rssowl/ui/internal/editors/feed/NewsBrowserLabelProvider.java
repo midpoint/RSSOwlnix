@@ -1132,6 +1132,9 @@ public class NewsBrowserLabelProvider extends LabelProvider {
 
         /* Content is provided and should be displayed */
         if (!fHeadlinesOnly) {
+          /* Podcast media enclosures (playable inline) */
+          builder.append(renderMediaEnclosures(news));
+
           if (description != null && description.length() > 0 && !description.equals(news.getTitle()))
             builder.append(description);
 
@@ -1336,6 +1339,76 @@ public class NewsBrowserLabelProvider extends LabelProvider {
       return fViewer.getViewModel().isGroupVisible(group.getId());
 
     return true;
+  }
+
+  /**
+   * Renders playable media enclosures (podcast audio / video) of the given news
+   * as inline HTML5 players. Returns an empty string if there is none.
+   * <p>
+   * Used both in the initial HTML (collapsed view) and in
+   * {@link NewsBrowserViewer#fillNewsContent} when a news item is expanded, so
+   * the players survive the innerHTML replacement on expand.
+   *
+   * @param news the news item to render enclosures for.
+   * @return the HTML markup for the players, or an empty string.
+   */
+  public static String renderMediaEnclosures(INews news) {
+    List<IAttachment> attachments = news.getAttachments();
+    if (attachments.isEmpty())
+      return ""; //$NON-NLS-1$
+
+    StringBuilder result = null;
+    for (IAttachment attachment : attachments) {
+      URI link = attachment.getLink();
+      if (link == null)
+        continue;
+
+      String type = attachment.getType();
+      boolean audio = isAudio(type, link);
+      boolean video = !audio && isVideo(type, link);
+      if (!audio && !video)
+        continue;
+
+      /* Resolve relative enclosure URLs against the news base / feed link */
+      if (!link.isAbsolute()) {
+        try {
+          URI base = news.getBase() != null ? news.getBase() : URIUtils.createURI(news.getFeedLinkAsText());
+          if (base != null)
+            link = URIUtils.resolve(base, link);
+        } catch (Exception e) {
+          /* Keep the relative URI; the browser <base href> may still resolve it */
+        }
+      }
+
+      if (result == null)
+        result = new StringBuilder();
+
+      String href = StringUtils.htmlEscape(link.toASCIIString());
+      result.append("<div class=\"rssowl-video\">"); //$NON-NLS-1$
+      result.append(audio ? "<audio controls=\"controls\" preload=\"metadata\" style=\"width:100%;\">" : "<video controls=\"controls\" preload=\"metadata\" style=\"max-width:100%;max-height:80vh;\">"); //$NON-NLS-1$ //$NON-NLS-2$
+      result.append("<source src=\"").append(href).append('"'); //$NON-NLS-1$
+      if (StringUtils.isSet(type))
+        result.append(" type=\"").append(StringUtils.htmlEscape(type)).append('"'); //$NON-NLS-1$
+      result.append("/>"); //$NON-NLS-1$
+      result.append(audio ? "</audio>" : "</video>"); //$NON-NLS-1$ //$NON-NLS-2$
+      result.append("</div>"); //$NON-NLS-1$
+    }
+
+    return result == null ? "" : result.toString(); //$NON-NLS-1$
+  }
+
+  private static boolean isAudio(String type, URI link) {
+    if (StringUtils.isSet(type))
+      return type.toLowerCase().startsWith("audio/"); //$NON-NLS-1$
+    String path = link.getPath();
+    return path != null && path.toLowerCase().matches(".*\\.(mp3|m4a|aac|ogg|oga|opus|wav|wma|flac)$"); //$NON-NLS-1$
+  }
+
+  private static boolean isVideo(String type, URI link) {
+    if (StringUtils.isSet(type))
+      return type.toLowerCase().startsWith("video/"); //$NON-NLS-1$
+    String path = link.getPath();
+    return path != null && path.toLowerCase().matches(".*\\.(mp4|m4v|webm|ogv|mov|avi|mkv|flv)$"); //$NON-NLS-1$
   }
 
   private boolean isVisible(INews news) {
