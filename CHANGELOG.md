@@ -1,5 +1,12 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.5
+- Auto-increment the version and release on every successful build
+- Fix images in WeChat articles
+- Document podcast playback and release-on-every-build in 3.0.4 changelog
+- Run release on every build, not only on v tags
+- Play podcast enclosures inline in the news detail view
+
 # 3.0.4
 - added inline playback of podcast audio and video episodes in the news detail view (HTML5 players, no download required)
 - fixed images in WeChat (mp.weixin.qq.com) articles not displaying: lazy-loaded `data-src` images are now resolved, and images from `*.qpic.cn` are fetched through the local proxy with a non-WeChat Referer, which the WeChat CDN requires
