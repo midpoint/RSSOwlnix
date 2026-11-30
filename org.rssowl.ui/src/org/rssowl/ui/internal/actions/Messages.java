@@ -107,6 +107,8 @@ public class Messages extends NLS {
 
   public static String OpenAction_OPEN;
   public static String OpenInBrowserAction_LOADING;
+  public static String OpenInBrowserAction_NO_LINK;
+  public static String OpenInBrowserAction_OPEN_FAILED;
   public static String OpenInBrowserAction_OPEN_IN_BROWSER;
   public static String OpenInExternalBrowserAction_OPEN_IN_EXTERNAL_BROWSER;
   public static String OpenInNewTabAction_OPEN_ALL_IN_TABS;
