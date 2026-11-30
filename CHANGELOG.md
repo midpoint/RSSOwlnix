@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.7
+- Fix Open in Browser doing nothing for news with unusual links
+
 # 3.0.6
 - Send no Referer for WeChat CDN images
 
