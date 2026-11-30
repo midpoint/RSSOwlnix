@@ -614,6 +614,17 @@ public class NewsBrowserLabelProvider extends LabelProvider {
     writer.write("div.content .rssowl-article .separator { text-align: center; margin: 1em 0; }\n"); //$NON-NLS-1$
     writer.write("div.content .rssowl-article h1, div.content .rssowl-article h2, div.content .rssowl-article h3 { line-height: 1.4; margin: 1.2em 0 0.6em 0; }\n"); //$NON-NLS-1$
     writer.write("div.content .rssowl-article blockquote { margin: 1em 0; padding: 0 1em; border-left: 3px solid #ccc; color: #555; }\n"); //$NON-NLS-1$
+    writer.write("div.content .rssowl-article ul, div.content .rssowl-article ol { margin: 1em 0; padding-left: 2em; }\n"); //$NON-NLS-1$
+    writer.write("div.content .rssowl-article li { margin: 0.25em 0; line-height: 1.7; }\n"); //$NON-NLS-1$
+    writer.write("div.content .rssowl-article table { border-collapse: collapse; margin: 1em 0; max-width: 100%; }\n"); //$NON-NLS-1$
+    writer.write("div.content .rssowl-article th, div.content .rssowl-article td { border: 1px solid #ddd; padding: 6px 10px; vertical-align: top; }\n"); //$NON-NLS-1$
+    writer.write("div.content .rssowl-article th { background-color: #f2f4f7; }\n"); //$NON-NLS-1$
+    writer.write("div.content .rssowl-article pre { background-color: #f6f8fa; border: 1px solid #e1e4e8; border-radius: 3px; padding: 10px; overflow: auto; line-height: 1.5; }\n"); //$NON-NLS-1$
+    writer.write("div.content .rssowl-article code { font-family: monospace; background-color: #f2f4f7; padding: 1px 4px; border-radius: 2px; }\n"); //$NON-NLS-1$
+    writer.write("div.content .rssowl-article pre code { background-color: transparent; padding: 0; }\n"); //$NON-NLS-1$
+    writer.write("div.content .rssowl-article figcaption { font-size: 0.9em; color: #666; text-align: center; margin: 0.4em 0 1em 0; }\n"); //$NON-NLS-1$
+    writer.write("div.content .rssowl-article hr { border: none; border-top: 1px solid #ddd; margin: 1.5em 0; }\n"); //$NON-NLS-1$
+    writer.write("div.content .rssowl-article h4, div.content .rssowl-article h5, div.content .rssowl-article h6 { line-height: 1.4; margin: 1em 0 0.5em 0; }\n"); //$NON-NLS-1$
     writer.write("div.content .rssowl-video { margin: 1em 0; text-align: center; }\n"); //$NON-NLS-1$
     writer.write("div.content video, div.content audio, div.content iframe { max-width: 100%; }\n"); //$NON-NLS-1$
 

@@ -132,9 +132,11 @@ import org.rssowl.ui.internal.ai.AiSummaryFormatter;
 import org.rssowl.ui.internal.ai.AiSummaryService;
 import org.rssowl.ui.internal.undo.UndoStack;
 import org.rssowl.ui.internal.util.ArticleExtractor;
+import org.rssowl.ui.internal.util.HtmlToMarkdown;
 import org.rssowl.ui.internal.util.CBrowser;
 import org.rssowl.ui.internal.util.JobRunner;
 import org.rssowl.ui.internal.util.JobTracker;
+import org.rssowl.ui.internal.util.MarkdownRenderer;
 import org.rssowl.ui.internal.util.MBrowserEmbedded;
 import org.rssowl.ui.internal.util.ModelUtils;
 import org.rssowl.ui.internal.util.UIBackgroundJob;
@@ -200,6 +202,9 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
 
   /* Minimum text length of a full-content result before trying local extraction */
   private static final int MIN_TRANSFORMED_TEXT_LENGTH = 1000;
+
+  /* Minimum text length of an article extracted from the original page */
+  private static final int MIN_LOCAL_ARTICLE_TEXT_LENGTH = 200;
 
   /* Maximum size of an article page fetched for local extraction */
   private static final int MAX_ARTICLE_HTML_BYTES = 5 * 1024 * 1024;
@@ -1702,45 +1707,14 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
 
       @Override
       protected void runInBackground(IProgressMonitor monitor) {
-        try {
-          URI uri = new URI(transformedUrl);
-          IProtocolHandler handler = Owl.getConnectionService().getHandler(uri);
-          if (handler != null) {
-            BufferedReader reader = null;
-            try {
-              InputStream inS = handler.openStream(uri, monitor, null);
-              reader = new BufferedReader(new InputStreamReader(inS, "UTF-8")); //$NON-NLS-1$
-              String line;
-              while (!monitor.isCanceled() && (line = reader.readLine()) != null) {
-                result.append(line);
-              }
-            } catch (IOException e) {
-              Activator.getDefault().logError(e.getMessage(), e);
-              monitor.setCanceled(true);
-            } finally {
-              if (reader != null) {
-                try {
-                  reader.close();
-                } catch (IOException e) {
-                  monitor.setCanceled(true);
-                }
-              }
-            }
+        /* Prefer the original article, the online transformer often returns teasers */
+        String articleHtml = fetchArticleAsMarkdown(link, monitor);
 
-            /* The online service sometimes returns only a teaser - try to extract the article locally */
-            if (!monitor.isCanceled()) {
-              String enhancedResult = extractFullContent(link, result.toString(), monitor);
-              result.setLength(0);
-              result.append(enhancedResult);
-            }
-          }
-        } catch (URISyntaxException e) {
-          Activator.getDefault().logError(e.getMessage(), e);
-          monitor.setCanceled(true);
-        } catch (ConnectionException e) {
-          Activator.getDefault().logError(e.getMessage(), e);
-          monitor.setCanceled(true);
-        }
+        if (articleHtml == null && !monitor.isCanceled())
+          articleHtml = fetchTransformedArticle(transformedUrl, link, monitor);
+
+        if (articleHtml != null)
+          result.append(articleHtml);
       }
 
       @Override
@@ -1753,22 +1727,97 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
     JobRunner.runUIUpdater(transformationJob, true);
   }
 
-  private String extractFullContent(String link, String transformed, IProgressMonitor monitor) {
+  /*
+   * Fetches the original article, extracts its main content and returns it as
+   * rendered Markdown. This preserves much more information than the online
+   * readability service whose result is frequently only a teaser.
+   */
+  private String fetchArticleAsMarkdown(String link, IProgressMonitor monitor) {
     if (monitor.isCanceled())
-      return transformed;
+      return null;
 
-    int transformedTextLength = ArticleExtractor.textLength(transformed);
-    if (transformedTextLength >= MIN_TRANSFORMED_TEXT_LENGTH)
-      return transformed;
+    try {
+      URI articleUri = new URI(link);
+      String html = readPage(articleUri, monitor);
+      if (html == null)
+        return null;
+
+      ArticleExtractor.Result extracted = ArticleExtractor.extract(html, articleUri);
+      if (extracted == null || extracted.getTextLength() < MIN_LOCAL_ARTICLE_TEXT_LENGTH)
+        return null;
+
+      String markdown = HtmlToMarkdown.toMarkdown(extracted.getHtml(), articleUri);
+      if (!StringUtils.isSet(markdown))
+        return null;
+
+      String rendered = MarkdownRenderer.toHtml(markdown);
+      rendered = VideoResolver.resolve(rendered, monitor);
+
+      return "<!-- rssowl-markdown --><div class=\"rssowl-article\">" + rendered + "</div>"; //$NON-NLS-1$ //$NON-NLS-2$
+    } catch (URISyntaxException e) {
+      return null;
+    } catch (ConnectionException e) {
+      return null;
+    } catch (IOException e) {
+      return null;
+    } catch (RuntimeException e) {
+      Activator.getDefault().logError(e.getMessage(), e);
+      return null;
+    }
+  }
+
+  /*
+   * Fetches the article through the configured online transformer.
+   */
+  private String fetchTransformedArticle(String transformedUrl, String link, IProgressMonitor monitor) {
+    StringBuilder transformed = new StringBuilder();
+    try {
+      URI uri = new URI(transformedUrl);
+      IProtocolHandler handler = Owl.getConnectionService().getHandler(uri);
+      if (handler == null)
+        return null;
+
+      BufferedReader reader = null;
+      try {
+        InputStream inS = handler.openStream(uri, monitor, null);
+        reader = new BufferedReader(new InputStreamReader(inS, "UTF-8")); //$NON-NLS-1$
+        String line;
+        while (!monitor.isCanceled() && (line = reader.readLine()) != null)
+          transformed.append(line);
+      } finally {
+        if (reader != null) {
+          try {
+            reader.close();
+          } catch (IOException e) {
+            // Ignore
+          }
+        }
+      }
+    } catch (URISyntaxException e) {
+      Activator.getDefault().logError(e.getMessage(), e);
+      return null;
+    } catch (ConnectionException e) {
+      Activator.getDefault().logError(e.getMessage(), e);
+      return null;
+    } catch (IOException e) {
+      Activator.getDefault().logError(e.getMessage(), e);
+      return null;
+    }
+
+    if (monitor.isCanceled() || transformed.length() == 0)
+      return null;
+
+    return extractFullContent(link, transformed.toString(), monitor);
+  }
+
+  private static String readPage(URI uri, IProgressMonitor monitor) throws ConnectionException, IOException {
+    IProtocolHandler handler = Owl.getConnectionService().getHandler(uri);
+    if (handler == null)
+      return null;
 
     InputStream input = null;
     try {
-      URI articleUri = new URI(link);
-      IProtocolHandler handler = Owl.getConnectionService().getHandler(articleUri);
-      if (handler == null)
-        return transformed;
-
-      input = handler.openStream(articleUri, monitor, null);
+      input = handler.openStream(uri, monitor, null);
       ByteArrayOutputStream output = new ByteArrayOutputStream(64 * 1024);
       byte[] buffer = new byte[8192];
       int total = 0;
@@ -1782,9 +1831,34 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
       }
 
       if (monitor.isCanceled() || total == 0)
+        return null;
+
+      return ArticleExtractor.decode(output.toByteArray());
+    } finally {
+      if (input != null) {
+        try {
+          input.close();
+        } catch (IOException e) {
+          // Ignore
+        }
+      }
+    }
+  }
+
+  private String extractFullContent(String link, String transformed, IProgressMonitor monitor) {
+    if (monitor.isCanceled())
+      return transformed;
+
+    int transformedTextLength = ArticleExtractor.textLength(transformed);
+    if (transformedTextLength >= MIN_TRANSFORMED_TEXT_LENGTH)
+      return transformed;
+
+    try {
+      URI articleUri = new URI(link);
+      String html = readPage(articleUri, monitor);
+      if (html == null)
         return transformed;
 
-      String html = ArticleExtractor.decode(output.toByteArray());
       ArticleExtractor.Result extracted = ArticleExtractor.extract(html, articleUri);
       boolean textImproved = extracted != null && extracted.getTextLength() > transformedTextLength + 100;
       boolean mediaRelevant = extracted != null && extracted.hasMedia() && (transformedTextLength < 200 || extracted.getTextLength() >= transformedTextLength);
@@ -1798,14 +1872,6 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
       // Keep the original transformation
     } catch (IOException e) {
       // Keep the original transformation
-    } finally {
-      if (input != null) {
-        try {
-          input.close();
-        } catch (IOException e) {
-          // Ignore
-        }
-      }
     }
 
     return transformed;
