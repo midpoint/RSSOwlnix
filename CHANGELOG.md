@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.9
+- Convert Full Content articles to Markdown for better fidelity
+
 # 3.0.8
 - Fix Tycho compilation and complete AI summary messages
 - Add AI generated news summaries
