@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.6
+- Send no Referer for WeChat CDN images
+
 # 3.0.5
 - Auto-increment the version and release on every successful build
 - Fix images in WeChat articles
