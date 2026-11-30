@@ -1,5 +1,9 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.8
+- Fix Tycho compilation and complete AI summary messages
+- Add AI generated news summaries
+
 # 3.0.7
 - Fix Open in Browser doing nothing for news with unusual links
 
