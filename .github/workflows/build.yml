@@ -51,7 +51,9 @@ jobs:
     - name: Zip p2 repository
       if: startsWith(github.ref, 'refs/tags/v')
       run: |
-        repo_dir=$(ls -d org.rssowl.*.feature/target/repository)
+        # eclipse-feature projects do not produce target/repository; the p2
+        # update site comes from the eclipse-repository projects.
+        repo_dir=releng/product/target/repository
         (cd "$repo_dir" && zip -r "$GITHUB_WORKSPACE/rssowlnix-p2-repository.zip" .)
 
     - name: Upload release files
