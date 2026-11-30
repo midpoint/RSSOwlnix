@@ -149,6 +149,10 @@ public class ApplicationServer {
   /* Maximum size of an image fetched through the local proxy */
   private static final int MAX_IMAGE_BYTES = 32 * 1024 * 1024;
 
+  /* WeChat's image CDN rejects Referers from qq.com subdomains, so use a neutral one */
+  private static final String WECHAT_IMAGE_HOST_SUFFIX = ".qpic.cn"; //$NON-NLS-1$
+  private static final String WECHAT_IMAGE_REFERER = "https://example.com/"; //$NON-NLS-1$
+
   /* Windows only: Mark of the Web */
   private static final String IE_MOTW = "<!-- saved from url=(0014)about:internet -->"; //$NON-NLS-1$
 
@@ -623,8 +627,12 @@ public class ApplicationServer {
       connection.setReadTimeout(20000);
       connection.setInstanceFollowRedirects(true);
       connection.setRequestProperty("User-Agent", CoreUtils.getUserAgent()); //$NON-NLS-1$
-      if (StringUtils.isSet(referer))
+      String host = url.getHost().toLowerCase(Locale.ENGLISH);
+      if (host.endsWith(WECHAT_IMAGE_HOST_SUFFIX)) {
+        connection.setRequestProperty("Referer", WECHAT_IMAGE_REFERER); //$NON-NLS-1$
+      } else if (StringUtils.isSet(referer)) {
         connection.setRequestProperty("Referer", referer); //$NON-NLS-1$
+      }
 
       int responseCode = connection.getResponseCode();
       if (responseCode < 200 || responseCode >= 300)

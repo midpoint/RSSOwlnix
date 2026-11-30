@@ -483,10 +483,21 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
     js.append("  for (var i = 0; i < imgs.length; i++) {"); //$NON-NLS-1$
     js.append("    var img = imgs[i];"); //$NON-NLS-1$
     js.append("    if (img.getAttribute('data-rssowl-proxy') === '1') continue;"); //$NON-NLS-1$
+    js.append("    var lazySrc = img.getAttribute('data-src') || img.getAttribute('data-original');"); //$NON-NLS-1$
+    js.append("    if (lazySrc) {"); //$NON-NLS-1$
+    js.append("      lazySrc = lazySrc.replace(/\\\\/g, '/');"); //$NON-NLS-1$
+    js.append("      if (lazySrc.indexOf('//') === 0) lazySrc = window.location.protocol + lazySrc;"); //$NON-NLS-1$
+    js.append("      img.src = lazySrc;"); //$NON-NLS-1$
+    js.append("    }"); //$NON-NLS-1$
     js.append("    var src = img.src || '';"); //$NON-NLS-1$
     js.append("    if (!src || /^data:/i.test(src) || src.indexOf('imageProxy=') >= 0) continue;"); //$NON-NLS-1$
     js.append("    img.setAttribute('data-rssowl-proxy', '1');"); //$NON-NLS-1$
     js.append("    img.setAttribute('data-rssowl-original', src);"); //$NON-NLS-1$
+    js.append("    if (/mmbiz\\.qpic\\.cn|mmvideo\\.qpic\\.cn/i.test(src)) {"); //$NON-NLS-1$
+    js.append("      var origin = window.location.protocol + '//' + window.location.host;"); //$NON-NLS-1$
+    js.append("      img.src = origin + '/?imageProxy=' + encodeURIComponent(src);"); //$NON-NLS-1$
+    js.append("      continue;"); //$NON-NLS-1$
+    js.append("    }"); //$NON-NLS-1$
     js.append("    img.onerror = function() {"); //$NON-NLS-1$
     js.append("      var original = this.getAttribute('data-rssowl-original') || '';"); //$NON-NLS-1$
     js.append("      if (!original) return;"); //$NON-NLS-1$
