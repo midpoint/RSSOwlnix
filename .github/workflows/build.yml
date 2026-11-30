@@ -34,7 +34,9 @@ jobs:
         restore-keys: ${{ runner.os }}-m2
 
     - name: Build with Maven
-      run: mvn -B clean verify --fail-at-end -DskipTests=false
+      # xvfb-run supplies a virtual X display: the RCP UI Activator calls
+      # Display.getDefault() during tests, which fails headless (gtk_init_check)
+      run: xvfb-run -a mvn -B clean verify --fail-at-end -DskipTests=false
 
     - name: Upload test reports on failure
       if: failure()
