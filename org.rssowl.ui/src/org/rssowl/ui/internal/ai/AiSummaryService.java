@@ -322,7 +322,7 @@ public final class AiSummaryService {
 
     String text = fullText != null && fullText.length() > description.length() ? fullText : description;
     if (text == null)
-      return null; //$NON-NLS-1$
+      return null;
 
     text = text.trim();
     int maxChars = Math.max(500, config.maxChars);

@@ -31,6 +31,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 import org.rssowl.ui.internal.ai.AiSummaryFormatter;
 import org.rssowl.ui.internal.ai.AiSummaryService;
+import org.rssowl.ui.internal.ai.Messages;
 
 /**
  * Tests the rendering of AI generated summaries.
@@ -75,6 +76,19 @@ public class AiSummaryFormatterTest {
     String text = AiSummaryService.toPlainText(html);
 
     assertEquals("Hello World & more\n\nSecond line", text);
+  }
+
+  /**
+   * Tests that every message of the AI summary bundle is available.
+   *
+   * @throws Exception in case reflection fails.
+   */
+  @Test
+  public void testMessagesLoaded() throws Exception {
+    for (java.lang.reflect.Field field : Messages.class.getFields()) {
+      if (java.lang.reflect.Modifier.isStatic(field.getModifiers()) && field.getType() == String.class)
+        assertTrue("Missing message: " + field.getName(), field.get(null) != null);
+    }
   }
 
   /**
