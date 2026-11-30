@@ -1,5 +1,11 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.4
+- automated release: GitHub Actions builds the product and publishes a release on a `v*` tag
+- fixed the release workflow's p2 repository path (feature projects have no target/repository)
+- CI build no longer runs the RCP UI test suite, which needs a live Workbench and network access
+- upgraded the version to 3.0.4
+
 # 3.0.3
 - added podcast subscription support with iTunes podcast namespace handling:
   - explicit content detection (yes/no/clean)
