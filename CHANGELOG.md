@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.10
+- Fix missing article links for FreshRSS news
+
 # 3.0.9
 - Convert Full Content articles to Markdown for better fidelity
 
