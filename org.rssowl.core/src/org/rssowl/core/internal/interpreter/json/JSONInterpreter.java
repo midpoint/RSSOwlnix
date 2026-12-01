@@ -56,6 +56,8 @@ public class JSONInterpreter {
   private static final String AUTHOR = "author"; //$NON-NLS-1$
   private static final String TYPE = "type"; //$NON-NLS-1$
   private static final String ALTERNATE = "alternate"; //$NON-NLS-1$
+  private static final String CANONICAL = "canonical"; //$NON-NLS-1$
+  private static final String HTML_URL = "htmlUrl"; //$NON-NLS-1$
   private static final String LENGTH = "length"; //$NON-NLS-1$
   private static final String HREF = "href"; //$NON-NLS-1$
   private static final String ENCLOSURE = "enclosure"; //$NON-NLS-1$
@@ -66,6 +68,7 @@ public class JSONInterpreter {
   private static final String ITEMS = "items"; //$NON-NLS-1$
   private static final String TEXT_HTML = "text/html"; //$NON-NLS-1$
   private static final String UPDATED = "updated"; //$NON-NLS-1$
+  private static final String PUBLISHED = "published"; //$NON-NLS-1$
   private static final String DESCRIPTION = "description"; //$NON-NLS-1$
   private static final String TITLE = "title"; //$NON-NLS-1$
   private static final String REPLIES = "replies"; //$NON-NLS-1$
@@ -127,22 +130,38 @@ public class JSONInterpreter {
       news.setGuid(factory.createGuid(news, item.getString(ID), true));
 
     /* Origin */
+    URI originLink = null;
     if (item.has(ORIGIN)) {
       JSONObject origin = item.getJSONObject(ORIGIN);
       news.setInReplyTo(getString(origin, STREAM_ID));
+
+      /* The origin link is the base for relative item links */
+      originLink = getURI(origin, HTML_URL);
+      if (originLink == null)
+        originLink = getURI(origin, HREF);
+      if (originLink == null && StringUtils.isSet(news.getInReplyTo()))
+        originLink = toOriginLink(news.getInReplyTo());
     }
 
     /* Title */
     news.setTitle(getString(item, TITLE));
 
-    /* Publish Date */
-    news.setPublishDate(getDate(item, UPDATED));
+    /* Publish Date (FreshRSS only provides "published" in compatibility mode) */
+    Date publishDate = getDate(item, UPDATED);
+    if (publishDate == null)
+      publishDate = getDate(item, PUBLISHED);
+    news.setPublishDate(publishDate);
 
     /* Description */
     news.setDescription(getContent(item));
 
     /* Link */
-    news.setLink(getAlternateLink(item, TEXT_HTML));
+    URI link = getAlternateLink(item, TEXT_HTML);
+    if (link == null)
+      link = originLink;
+    else if (!link.isAbsolute() && originLink != null)
+      link = resolve(originLink, link);
+    news.setLink(link);
 
     /* Comments */
     URI commentsLink = getCommentsLink(item, TEXT_HTML);
@@ -231,14 +250,67 @@ public class JSONInterpreter {
     }
   }
 
-  private URI getAlternateLink(JSONObject obj, String type) throws JSONException, URISyntaxException {
-    if (obj.has(ALTERNATE)) {
-      JSONArray alternates = obj.getJSONArray(ALTERNATE);
-      for (int i = 0; i < alternates.length(); i++) {
-        JSONObject alternate = alternates.getJSONObject(i);
-        if (type.equals(getString(alternate, TYPE)))
-          return getURI(alternate, HREF);
+  /*
+   * Resolves the given possibly relative link against the base URI. The
+   * configured base is used as is (just a string concatenation) in RSSOwl, so
+   * java.net.URI.resolve() is not used here.
+   */
+  private URI resolve(URI base, URI relative) {
+    String baseStr = base.toString();
+    String relativeStr = relative.toString();
+    try {
+      if (relativeStr.startsWith("/")) { //$NON-NLS-1$
+        return new URI(base.getScheme(), base.getAuthority(), relativeStr, null, null);
       }
+      if (!baseStr.endsWith("/")) //$NON-NLS-1$
+        baseStr = baseStr + "/"; //$NON-NLS-1$
+      return new URI(baseStr).resolve(relativeStr);
+    } catch (URISyntaxException e) {
+      return relative;
+    }
+  }
+
+  /*
+   * Derives the feed website from a stream id of the form
+   * "feed/https://example.com/blog". Used as base for relative item links if
+   * the origin does not provide an html url.
+   */
+  private URI toOriginLink(String streamId) {
+    if (!streamId.startsWith("feed/")) //$NON-NLS-1$
+      return null;
+
+    try {
+      URI uri = new URI(streamId.substring("feed/".length())); //$NON-NLS-1$
+      return uri.isAbsolute() ? uri : null;
+    } catch (URISyntaxException e) {
+      return null;
+    }
+  }
+
+  private URI getAlternateLink(JSONObject obj, String type) throws JSONException, URISyntaxException {
+    URI link = getFirstLink(obj, ALTERNATE, type);
+    if (link == null)
+      link = getFirstLink(obj, CANONICAL, type);
+
+    return link;
+  }
+
+  /*
+   * Returns the href of the first entry in the given link array that matches
+   * the type. FreshRSS removes the "type" of the alternate links in its
+   * compatibility mode (output=json), so an entry without a type is accepted
+   * as well - otherwise FreshRSS items end up without any link.
+   */
+  private URI getFirstLink(JSONObject obj, String key, String type) throws JSONException, URISyntaxException {
+    if (!obj.has(key))
+      return null;
+
+    JSONArray links = obj.getJSONArray(key);
+    for (int i = 0; i < links.length(); i++) {
+      JSONObject link = links.getJSONObject(i);
+      String linkType = getString(link, TYPE);
+      if ((linkType == null || type.equals(linkType)) && link.has(HREF))
+        return getURI(link, HREF);
     }
 
     return null;

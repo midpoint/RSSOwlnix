@@ -1086,6 +1086,44 @@ public class InterpreterTest {
   }
 
   /**
+   * Tests that FreshRSS items get a link even though FreshRSS removes the
+   * type of the alternate links and only provides the canonical link array.
+   *
+   * @throws Exception
+   */
+  @Test
+  @SuppressWarnings("nls")
+  public void testJSONFreshRssLinks() throws Exception {
+    String json = "{\"items\":["
+        + "{\"title\":\"No types\",\"origin\":{\"streamId\":\"feed/1\",\"htmlUrl\":\"https://example.com/\"},"
+        + "\"alternate\":[{\"href\":\"https://example.com/posts/1\"}]},"
+        + "{\"title\":\"Canonical only\",\"origin\":{\"streamId\":\"feed/1\",\"htmlUrl\":\"https://example.com/\"},"
+        + "\"canonical\":[{\"href\":\"https://example.com/posts/2\"}],"
+        + "\"alternate\":[]},"
+        + "{\"title\":\"Relative link\",\"origin\":{\"streamId\":\"feed/1\",\"htmlUrl\":\"https://example.com/\"},"
+        + "\"alternate\":[{\"href\":\"/posts/3\"}]},"
+        + "{\"title\":\"No link at all\",\"origin\":{\"streamId\":\"feed/1\",\"htmlUrl\":\"https://example.com/\"}}"
+        + "]}";
+
+    IFeed feed = new Feed(new URI("reader://www.data.interpreter.feed_json_freshrss.txt"));
+    Owl.getInterpreter().interpretJSONObject(new JSONObject(json), feed);
+
+    assertEquals(4, feed.getNews().size());
+
+    INews news1 = feed.getNews().get(0);
+    assertEquals("https://example.com/posts/1", news1.getLink().toString());
+
+    INews news2 = feed.getNews().get(1);
+    assertEquals("https://example.com/posts/2", news2.getLink().toString());
+
+    /* Relative links are resolved against the origin html url */
+    INews news3 = feed.getNews().get(2);
+    assertEquals("https://example.com/posts/3", news3.getLink().toString());
+
+    assertNull(feed.getNews().get(3).getLink());
+  }
+
+  /**
    * Test a Podcast Feed with iTunes namespace.
    *
    * @throws Exception

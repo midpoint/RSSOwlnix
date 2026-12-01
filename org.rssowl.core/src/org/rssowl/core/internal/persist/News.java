@@ -1137,6 +1137,15 @@ public class News extends AbstractEntity implements INews {
         /* Merge News Content */
         MergeResult newsMergeResult = new MergeResult();
         ComplexMergeResult<?> propertiesMergeResult = null;
+
+        /*
+         * Feed parsers may start to provide a link for existing news, e.g.
+         * after a fix for a sync account. Repair not yet merged news content
+         * once even if it is otherwise unchanged.
+         */
+        if (onlyMergeUserState && StringUtils.isSet(n.fLinkText) && !MergeUtils.equals(fLinkText, n.fLinkText))
+          onlyMergeUserState = false;
+
         if (!onlyMergeUserState) {
           updated |= processListMergeResult(newsMergeResult, mergeAttachments(n.fAttachments));
           updated |= processListMergeResult(newsMergeResult, mergeCategories(n.fCategories));
