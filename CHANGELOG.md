@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.13
+- Enable AI toolbar items when news get selected
+
 # 3.0.12
 - Validate translation settings while editing
 
