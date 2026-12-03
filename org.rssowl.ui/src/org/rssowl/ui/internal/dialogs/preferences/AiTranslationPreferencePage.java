@@ -149,6 +149,22 @@ public class AiTranslationPreferencePage extends PreferencePage implements IWork
       }
     });
 
+    ModifyListener modifyListener = new ModifyListener() {
+      @Override
+      public void modifyText(ModifyEvent e) {
+        validate();
+      }
+    };
+    fLanguage.addModifyListener(modifyListener);
+    fBaseUrl.addModifyListener(modifyListener);
+    fModel.addModifyListener(modifyListener);
+    fEnabled.addSelectionListener(new SelectionAdapter() {
+      @Override
+      public void widgetSelected(SelectionEvent e) {
+        validate();
+      }
+    });
+
     load();
     updateCustomApiEnablement();
 
