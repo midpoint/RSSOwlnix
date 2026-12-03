@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.14
+- Translate articles paragraph by paragraph with optional DeepLX
+
 # 3.0.13
 - Enable AI toolbar items when news get selected
 
