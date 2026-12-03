@@ -34,6 +34,11 @@ public class Messages extends NLS {
   public static String AiSummaryAction_GENERATING;
   public static String AiSummaryAction_NOT_CONFIGURED;
   public static String AiSummaryAction_TITLE;
+  public static String AiTranslationAction_CONFIRM_REGENERATE;
+  public static String AiTranslationAction_FAILED;
+  public static String AiTranslationAction_NOT_CONFIGURED;
+  public static String AiTranslationAction_TITLE;
+  public static String AiTranslationAction_TRANSLATING;
   public static String ArchiveNewsAction_ARCHIVE;
   public static String ArchiveNewsAction_ARCHIVE_NEWS;
   public static String ArchiveNewsAction_ARCHIVE_NEWS_BINDING;

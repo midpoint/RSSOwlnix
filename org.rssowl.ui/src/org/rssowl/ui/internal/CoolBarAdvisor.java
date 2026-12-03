@@ -75,6 +75,8 @@ import org.rssowl.core.persist.INewsBin;
 import org.rssowl.core.persist.dao.OwlDAO;
 import org.rssowl.core.persist.pref.IPreferenceScope;
 import org.rssowl.ui.internal.Controller.BookMarkLoadListener;
+import org.rssowl.ui.internal.actions.AiSummaryAction;
+import org.rssowl.ui.internal.actions.AiTranslationAction;
 import org.rssowl.ui.internal.actions.ArchiveNewsAction;
 import org.rssowl.ui.internal.actions.AutomateFilterAction;
 import org.rssowl.ui.internal.actions.CreateFilterAction.PresetAction;
@@ -288,7 +290,13 @@ public class CoolBarAdvisor {
     ATTACHMENTS("org.rssowl.ui.Attachments", Messages.CoolBarAdvisor_ATTACHMENTS, null, OwlUI.getImageDescriptor("icons/obj16/attachment.gif"), OwlUI.getImageDescriptor("icons/dtool16/attachment.gif"), IAction.AS_DROP_DOWN_MENU, false, 8), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 
     /** Archive */
-    ARCHIVE("org.rssowl.ui.ArchiveCommand", Messages.CoolBarAdvisor_ARCHIVE, Messages.CoolBarAdvisor_ARCHIVE_NEWS, OwlUI.getImageDescriptor("icons/etool16/archive.gif"), OwlUI.getImageDescriptor("icons/dtool16/archive.gif"), 8); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    ARCHIVE("org.rssowl.ui.ArchiveCommand", Messages.CoolBarAdvisor_ARCHIVE, Messages.CoolBarAdvisor_ARCHIVE_NEWS, OwlUI.getImageDescriptor("icons/etool16/archive.gif"), OwlUI.getImageDescriptor("icons/dtool16/archive.gif"), 8), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+
+    /** AI Summary */
+    AI_SUMMARY(AiSummaryAction.ID, Messages.CoolBarAdvisor_AI_SUMMARY, Messages.CoolBarAdvisor_AI_SUMMARY_NEWS, OwlUI.getImageDescriptor("icons/elcl16/ai_summary.gif"), OwlUI.getImageDescriptor("icons/dlcl16/ai_summary.gif"), IAction.AS_PUSH_BUTTON, false, 8), //$NON-NLS-1$ //$NON-NLS-2$
+
+    /** Translate */
+    TRANSLATE(AiTranslationAction.ID, Messages.CoolBarAdvisor_TRANSLATE, Messages.CoolBarAdvisor_TRANSLATE_NEWS, OwlUI.getImageDescriptor("icons/elcl16/languages.gif"), OwlUI.getImageDescriptor("icons/dlcl16/translate.gif"), IAction.AS_PUSH_BUTTON, false, 8); //$NON-NLS-1$ //$NON-NLS-2$
 
     private final String fId;
     private final String fName;
@@ -876,6 +884,12 @@ public class CoolBarAdvisor {
       case ARCHIVE:
         action.setEnabled(part instanceof FeedView && !selection.isEmpty());
         break;
+
+      /* Update AI Summary / Translate */
+      case AI_SUMMARY:
+      case TRANSLATE:
+        action.setEnabled(part instanceof FeedView && !selection.isEmpty() && !ModelUtils.isEntityGroupSelected(selection));
+        break;
     }
   }
 
@@ -1204,6 +1218,22 @@ public class CoolBarAdvisor {
         /* Attachments */
       case ATTACHMENTS: {
         OwlUI.positionDropDownMenu(wrappingAction, manager);
+        break;
+      }
+
+      /* AI Summary */
+      case AI_SUMMARY: {
+        IStructuredSelection selection = OwlUI.getActiveFeedViewSelection();
+        if (selection != null && !selection.isEmpty())
+          new AiSummaryAction(selection, fWindow.getShell()).run();
+        break;
+      }
+
+      /* Translate */
+      case TRANSLATE: {
+        IStructuredSelection selection = OwlUI.getActiveFeedViewSelection();
+        if (selection != null && !selection.isEmpty())
+          new AiTranslationAction(selection, fWindow.getShell()).run();
         break;
       }
 

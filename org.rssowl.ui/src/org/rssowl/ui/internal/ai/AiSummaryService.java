@@ -126,16 +126,64 @@ public final class AiSummaryService {
   }
 
   /**
+   * Creates a message with the given role and content for the chat
+   * completions API. Also used for other AI features that talk to the same
+   * service.
+   *
+   * @param role the role, e.g. "system" or "user".
+   * @param content the content of the message.
+   * @return the message.
+   * @throws AiSummaryException if the message could not be created.
+   */
+  public static JSONObject createMessage(String role, String content) throws AiSummaryException {
+    try {
+      JSONObject message = new JSONObject();
+      message.put("role", role); //$NON-NLS-1$
+      message.put("content", content); //$NON-NLS-1$
+      return message;
+    } catch (JSONException e) {
+      throw new AiSummaryException(Messages.AiSummaryService_PREPARE_FAILED, e);
+    }
+  }
+
+  /**
+   * Sends the given messages to the configured chat completions API and
+   * returns the plain text answer. Also used for other AI features that talk
+   * to the same service.
+   *
+   * @param config the AI service settings.
+   * @param messages the messages to send.
+   * @param monitor the monitor to report progress and check cancellation.
+   * @return the plain text answer of the model.
+   * @throws AiSummaryException in case of an error.
+   */
+  public static String complete(Config config, List<JSONObject> messages, IProgressMonitor monitor) throws AiSummaryException {
+    if (monitor.isCanceled())
+      throw new AiSummaryException(Messages.AiSummaryService_CANCELED);
+
+    String body = createRequestBody(config, messages);
+    String response = post(config, body, monitor);
+    return extractSummary(response);
+  }
+
+  /**
    * An error while generating a summary. The message is user readable.
    */
   public static final class AiSummaryException extends Exception {
     private static final long serialVersionUID = 1L;
 
-    AiSummaryException(String message) {
+    /**
+     * @param message the user readable error message.
+     */
+    public AiSummaryException(String message) {
       super(message);
     }
 
-    AiSummaryException(String message, Throwable cause) {
+    /**
+     * @param message the user readable error message.
+     * @param cause the cause of the error.
+     */
+    public AiSummaryException(String message, Throwable cause) {
       super(message, cause);
     }
   }
@@ -227,9 +275,7 @@ public final class AiSummaryService {
     messages.add(createMessage("system", createSystemPrompt(config))); //$NON-NLS-1$
     messages.add(createMessage("user", createUserContent(news, articleText))); //$NON-NLS-1$
 
-    String body = createRequestBody(config, messages);
-    String response = post(config, body, monitor);
-    return extractSummary(response);
+    return complete(config, messages, monitor);
   }
 
   /**
@@ -246,17 +292,6 @@ public final class AiSummaryService {
 
     String body = createRequestBody(config, messages);
     post(config, body, monitor);
-  }
-
-  private static JSONObject createMessage(String role, String content) throws AiSummaryException {
-    try {
-      JSONObject message = new JSONObject();
-      message.put("role", role); //$NON-NLS-1$
-      message.put("content", content); //$NON-NLS-1$
-      return message;
-    } catch (JSONException e) {
-      throw new AiSummaryException(Messages.AiSummaryService_PREPARE_FAILED, e);
-    }
   }
 
   private static String createRequestBody(Config config, List<JSONObject> messages) throws AiSummaryException {

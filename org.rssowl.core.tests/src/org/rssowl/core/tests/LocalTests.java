@@ -57,6 +57,7 @@ import org.rssowl.core.tests.persist.INewsTest;
 import org.rssowl.core.tests.persist.LongArrayListTest;
 import org.rssowl.core.tests.persist.MigrationsTest;
 import org.rssowl.core.tests.ui.AiSummaryFormatterTest;
+import org.rssowl.core.tests.ui.AiTranslationFormatterTest;
 import org.rssowl.core.tests.ui.ExpandingReaderTests;
 import org.rssowl.core.tests.ui.HtmlToMarkdownTest;
 import org.rssowl.core.tests.ui.RetentionStrategyTests;
@@ -113,6 +114,7 @@ import org.rssowl.core.tests.util.URIUtilsTest;
   TreeTraversalTest.class,
   ExpandingReaderTests.class,
   HtmlToMarkdownTest.class,
-  AiSummaryFormatterTest.class
+  AiSummaryFormatterTest.class,
+  AiTranslationFormatterTest.class
 })
 public class LocalTests {}

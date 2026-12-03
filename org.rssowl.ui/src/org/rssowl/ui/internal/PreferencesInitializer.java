@@ -57,6 +57,9 @@ public class PreferencesInitializer implements IPreferencesInitializer {
     /* Default AI Summary Settings */
     initAiSummaryDefaults(defaultScope);
 
+    /* Default AI Translation Settings */
+    initAiTranslationDefaults(defaultScope);
+
     /* Default Eclipse Globals */
     initGlobalEclipseDefaults(defaultScope);
 
@@ -263,9 +266,11 @@ public class PreferencesInitializer implements IPreferencesInitializer {
     items.add(CoolBarAdvisor.CoolBarItem.LABEL.ordinal());
     items.add(CoolBarAdvisor.CoolBarItem.STICKY.ordinal());
 
-    /* Share */
+    /* Share | AI Summary | Translate */
     items.add(CoolBarAdvisor.CoolBarItem.SEPARATOR.ordinal());
     items.add(CoolBarAdvisor.CoolBarItem.SHARE.ordinal());
+    items.add(CoolBarAdvisor.CoolBarItem.AI_SUMMARY.ordinal());
+    items.add(CoolBarAdvisor.CoolBarItem.TRANSLATE.ordinal());
 
     /* Next | Previous */
     items.add(CoolBarAdvisor.CoolBarItem.SEPARATOR.ordinal());
@@ -296,5 +301,18 @@ public class PreferencesInitializer implements IPreferencesInitializer {
     defaultScope.putString(Preference.AI_SUMMARY_TEMPERATURE.id(), "0.3"); //$NON-NLS-1$
     defaultScope.putBoolean(Preference.AI_SUMMARY_FETCH_FULL_TEXT.id(), true);
     defaultScope.putString(Preference.AI_SUMMARY_PROMPT.id(), ""); //$NON-NLS-1$
+  }
+
+  /**
+   * @param defaultScope the container for preferences to fill.
+   */
+  protected void initAiTranslationDefaults(IPreferenceScope defaultScope) {
+    defaultScope.putBoolean(Preference.AI_TRANSLATE_ENABLED.id(), false);
+    defaultScope.putString(Preference.AI_TRANSLATE_LANGUAGE.id(), ""); //$NON-NLS-1$
+    defaultScope.putBoolean(Preference.AI_TRANSLATE_USE_SUMMARY_API.id(), true);
+    defaultScope.putString(Preference.AI_TRANSLATE_BASE_URL.id(), "https://api.openai.com/v1"); //$NON-NLS-1$
+    defaultScope.putString(Preference.AI_TRANSLATE_API_KEY.id(), ""); //$NON-NLS-1$
+    defaultScope.putString(Preference.AI_TRANSLATE_MODEL.id(), "gpt-4o-mini"); //$NON-NLS-1$
+    defaultScope.putInteger(Preference.AI_TRANSLATE_TIMEOUT.id(), 120);
   }
 }

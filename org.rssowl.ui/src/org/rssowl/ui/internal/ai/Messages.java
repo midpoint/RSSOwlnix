@@ -39,6 +39,11 @@ public class Messages extends NLS {
   public static String AiSummaryService_NO_CONTENT;
   public static String AiSummaryService_PREPARE_FAILED;
   public static String AiSummaryService_REQUEST_FAILED;
+  public static String AiTranslationService_NO_CONTENT;
+  public static String AiTranslationFormatter_COPY;
+  public static String AiTranslationFormatter_REGENERATE;
+  public static String AiTranslationFormatter_TITLE;
+  public static String AiTranslationFormatter_VIEW_ORIGINAL;
 
   private Messages() {}
 

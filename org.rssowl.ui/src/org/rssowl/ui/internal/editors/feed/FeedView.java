@@ -2255,6 +2255,26 @@ public class FeedView extends EditorPart implements IReusableEditor {
     return viewer.showSummary(newsId);
   }
 
+  /**
+   * Refreshes the article view to render the AI translation of the given news.
+   *
+   * @param newsId the ID of the news.
+   * @return <code>true</code> if the news is displayed in the article view.
+   */
+  public boolean showTranslation(long newsId) {
+    if (fNewsBrowserControl == null)
+      return false;
+
+    if (!fCreated || !isBrowserViewerVisible())
+      return false;
+
+    NewsBrowserViewer viewer = fNewsBrowserControl.getViewer();
+    if (viewer == null || viewer.getControl() == null || viewer.getControl().isDisposed())
+      return false;
+
+    return viewer.showTranslation(newsId);
+  }
+
   NewsTableControl getNewsTableControl() {
     return fNewsTableControl;
   }

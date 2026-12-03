@@ -421,6 +421,27 @@ public enum Preference {
   /** Global: AI Summary Custom Instructions */
   AI_SUMMARY_PROMPT("org.rssowl.pref.AiSummaryPrompt", IPreferenceType.STRING), //$NON-NLS-1$
 
+  /** Global: Enable AI Translation */
+  AI_TRANSLATE_ENABLED("org.rssowl.pref.AiTranslateEnabled", IPreferenceType.BOOLEAN), //$NON-NLS-1$
+
+  /** Global: Target Language of AI Translation */
+  AI_TRANSLATE_LANGUAGE("org.rssowl.pref.AiTranslateLanguage", IPreferenceType.STRING), //$NON-NLS-1$
+
+  /** Global: Reuse the AI Summary API for Translation */
+  AI_TRANSLATE_USE_SUMMARY_API("org.rssowl.pref.AiTranslateUseSummaryApi", IPreferenceType.BOOLEAN), //$NON-NLS-1$
+
+  /** Global: AI Translation API Base URL */
+  AI_TRANSLATE_BASE_URL("org.rssowl.pref.AiTranslateBaseUrl", IPreferenceType.STRING), //$NON-NLS-1$
+
+  /** Global: AI Translation API Key */
+  AI_TRANSLATE_API_KEY("org.rssowl.pref.AiTranslateApiKey", IPreferenceType.STRING), //$NON-NLS-1$
+
+  /** Global: AI Translation Model */
+  AI_TRANSLATE_MODEL("org.rssowl.pref.AiTranslateModel", IPreferenceType.STRING), //$NON-NLS-1$
+
+  /** Global: AI Translation Request Timeout in Seconds */
+  AI_TRANSLATE_TIMEOUT("org.rssowl.pref.AiTranslateTimeout", IPreferenceType.INTEGER), //$NON-NLS-1$
+
   /******************************
    * Eclipse Preferences Follow *
    ******************************/

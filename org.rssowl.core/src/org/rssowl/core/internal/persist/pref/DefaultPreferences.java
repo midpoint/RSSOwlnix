@@ -424,6 +424,27 @@ public class DefaultPreferences {
   /** Global: AI Summary Custom Instructions */
   public static final String AI_SUMMARY_PROMPT = Preference.AI_SUMMARY_PROMPT.id();
 
+  /** Global: Enable AI Translation */
+  public static final String AI_TRANSLATE_ENABLED = Preference.AI_TRANSLATE_ENABLED.id();
+
+  /** Global: Target Language of AI Translation */
+  public static final String AI_TRANSLATE_LANGUAGE = Preference.AI_TRANSLATE_LANGUAGE.id();
+
+  /** Global: Reuse the AI Summary API for Translation */
+  public static final String AI_TRANSLATE_USE_SUMMARY_API = Preference.AI_TRANSLATE_USE_SUMMARY_API.id();
+
+  /** Global: AI Translation API Base URL */
+  public static final String AI_TRANSLATE_BASE_URL = Preference.AI_TRANSLATE_BASE_URL.id();
+
+  /** Global: AI Translation API Key */
+  public static final String AI_TRANSLATE_API_KEY = Preference.AI_TRANSLATE_API_KEY.id();
+
+  /** Global: AI Translation Model */
+  public static final String AI_TRANSLATE_MODEL = Preference.AI_TRANSLATE_MODEL.id();
+
+  /** Global: AI Translation Request Timeout in Seconds */
+  public static final String AI_TRANSLATE_TIMEOUT = Preference.AI_TRANSLATE_TIMEOUT.id();
+
   /**
    * Eclipse Preferences Follow
    */

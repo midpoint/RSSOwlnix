@@ -264,6 +264,9 @@ public class Controller {
   private static final String LEGACY_PREF_LAYOUT_CLASSIC = "org.rssowl.ui.internal.editors.feed.LayoutVertical"; //$NON-NLS-1$
   private static final String LEGACY_PREF_BROWSER_MAXIMIZED = "org.rssowl.ui.internal.editors.feed.BrowserMaximized"; //$NON-NLS-1$
 
+  /* Token to only add the AI toolbar items once */
+  private static final String PREF_AI_TOOLBAR_MIGRATED = "org.rssowl.ui.AiToolbarMigrated"; //$NON-NLS-1$
+
   /* News Transformation Constants */
   public static final String DEFAULT_TRANSFORMER_ID = "org.rssowl.ui.ReadabilityTransformer"; //$NON-NLS-1$
   private static final String DEFAULT_TRANSFORMER_EMBEDDED_PARAMETER = "&embedded"; //$NON-NLS-1$
@@ -1768,6 +1771,30 @@ public class Controller {
   /* User has started RSSOwl before */
   private void onSubsequentStartup() {
     IPreferenceScope pref = Owl.getPreferenceService().getGlobalScope();
+
+    /* Add the AI toolbar items once to existing customized toolbars */
+    if (!pref.hasKey(PREF_AI_TOOLBAR_MIGRATED)) {
+      pref.putBoolean(PREF_AI_TOOLBAR_MIGRATED, true);
+
+      int[] toolbarItems = pref.getIntegers(DefaultPreferences.TOOLBAR_ITEMS);
+      if (toolbarItems != null && toolbarItems.length > 0) {
+        List<Integer> migrated = new ArrayList<Integer>(toolbarItems.length + 2);
+        for (int item : toolbarItems)
+          migrated.add(item);
+
+        /* Insert after "Share", or at the end if it is not part of the toolbar */
+        int shareIndex = migrated.indexOf(CoolBarAdvisor.CoolBarItem.SHARE.ordinal());
+        int insertIndex = shareIndex >= 0 ? shareIndex + 1 : migrated.size();
+        migrated.add(insertIndex++, CoolBarAdvisor.CoolBarItem.AI_SUMMARY.ordinal());
+        migrated.add(insertIndex, CoolBarAdvisor.CoolBarItem.TRANSLATE.ordinal());
+
+        int[] migratedItems = new int[migrated.size()];
+        for (int i = 0; i < migrated.size(); i++)
+          migratedItems[i] = migrated.get(i);
+
+        pref.putIntegers(DefaultPreferences.TOOLBAR_ITEMS, migratedItems);
+      }
+    }
 
     /* Return if new layout setting has already been stored */
     if (pref.hasKey(DefaultPreferences.FV_LAYOUT))

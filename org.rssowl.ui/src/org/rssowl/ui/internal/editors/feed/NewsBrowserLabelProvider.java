@@ -41,6 +41,7 @@ import static org.rssowl.ui.internal.editors.feed.NewsBrowserViewer.SHARE_NEWS_M
 import static org.rssowl.ui.internal.editors.feed.NewsBrowserViewer.TOGGLE_READ_HANDLER_ID;
 import static org.rssowl.ui.internal.editors.feed.NewsBrowserViewer.TOGGLE_STICKY_HANDLER_ID;
 import static org.rssowl.ui.internal.editors.feed.NewsBrowserViewer.TRANSFORM_HANDLER_ID;
+import static org.rssowl.ui.internal.editors.feed.NewsBrowserViewer.TRANSLATE_HANDLER_ID;
 
 import org.eclipse.jface.util.IPropertyChangeListener;
 import org.eclipse.jface.util.PropertyChangeEvent;
@@ -77,6 +78,8 @@ import org.rssowl.ui.internal.FolderNewsMark.FolderNewsMarkReference;
 import org.rssowl.ui.internal.OwlUI;
 import org.rssowl.ui.internal.ai.AiSummaryFormatter;
 import org.rssowl.ui.internal.ai.AiSummaryService;
+import org.rssowl.ui.internal.ai.AiTranslationFormatter;
+import org.rssowl.ui.internal.ai.AiTranslationService;
 import org.rssowl.ui.internal.editors.feed.NewsBrowserViewer.PageLatch;
 import org.rssowl.ui.internal.util.CBrowser;
 import org.rssowl.ui.internal.util.MBrowserEmbedded;
@@ -166,6 +169,8 @@ public class NewsBrowserLabelProvider extends LabelProvider {
     COLLAPSE_LINK("collapseLink"), //$NON-NLS-1$
     FULL_CONTENT_LINK("fullContentLink"), //$NON-NLS-1$
     FULL_CONTENT_LINK_TEXT("fullContentLinkText"), //$NON-NLS-1$
+    TRANSLATE_LINK("translateLink"), //$NON-NLS-1$
+    TRANSLATE_LINK_TEXT("translateLinkText"), //$NON-NLS-1$
     LABELS("labels"), //$NON-NLS-1$
     LABELS_SEPARATOR("labelsSeparator"), //$NON-NLS-1$
     HEADLINE_SEPARATOR("headlineSeparator"), //$NON-NLS-1$
@@ -606,6 +611,16 @@ public class NewsBrowserLabelProvider extends LabelProvider {
     writer.write("div.aiSummaryActions { margin-top: 8px; font-size: 0.85em; }\n"); //$NON-NLS-1$
     writer.write("a.aiSummaryAction { color: #4a6fa5; margin-right: 2px; }\n"); //$NON-NLS-1$
     writer.write("span.aiSummarySeparator { color: #9aa8b8; margin: 0 6px; }\n"); //$NON-NLS-1$
+
+    /* AI Translation */
+    writer.write("div.aiTranslation { margin: 0 0 15px 0; padding: 10px 12px; border: 1px solid #d7e4d9; border-left: 4px solid #4a9d6a; background-color: #f4faf5; border-radius: 3px; }\n"); //$NON-NLS-1$
+    writer.write("div.aiTranslationTitle { font-weight: bold; color: #3d7a55; margin-bottom: 6px; }\n"); //$NON-NLS-1$
+    writer.write("div.aiTranslationBody p { margin: 0 0 0.6em 0 !important; padding: 0 !important; line-height: 1.6; }\n"); //$NON-NLS-1$
+    writer.write("div.aiTranslationBody ul, div.aiTranslationBody ol { margin: 0.2em 0 0 0; padding-left: 1.4em; }\n"); //$NON-NLS-1$
+    writer.write("div.aiTranslationBody li { margin: 0 0 0.35em 0; line-height: 1.55; }\n"); //$NON-NLS-1$
+    writer.write("div.aiTranslationActions { margin-top: 8px; font-size: 0.85em; }\n"); //$NON-NLS-1$
+    writer.write("a.aiTranslationAction { color: #3d7a55; margin-right: 2px; }\n"); //$NON-NLS-1$
+    writer.write("span.aiTranslationSeparator { color: #9ab8a7; margin: 0 6px; }\n"); //$NON-NLS-1$
 
     /* Comfortable layout for locally extracted article content */
     writer.write("div.content .rssowl-article { line-height: 1.7; }\n"); //$NON-NLS-1$
@@ -1158,6 +1173,9 @@ public class NewsBrowserLabelProvider extends LabelProvider {
           /* AI generated summary, if available */
           fillAiSummary(builder, news, withInternalLinks);
 
+          /* Cached translation, if available */
+          fillAiTranslation(builder, news, withInternalLinks);
+
           /* Podcast media enclosures (playable inline) */
           builder.append(renderMediaEnclosures(news));
 
@@ -1274,6 +1292,18 @@ public class NewsBrowserLabelProvider extends LabelProvider {
           builder.append("<td class=\"footerline\">"); //$NON-NLS-1$
           link = HANDLER_PROTOCOL + TRANSFORM_HANDLER_ID + "?" + news.getId(); //$NON-NLS-1$
           imageLink(builder, link, Messages.NewsBrowserLabelProvider_FULL_CONTENT, Messages.NewsBrowserLabelProvider_DISPLAY_FULL_CONTENT, null, "/icons/obj16/mono_transform.gif", "mono_transform.gif", Dynamic.FULL_CONTENT_LINK.getId(news), null, Dynamic.FULL_CONTENT_LINK_TEXT.getId(news)); //$NON-NLS-1$ //$NON-NLS-2$
+          builder.append("</td>"); //$NON-NLS-1$
+        }
+
+        /* Translate News */
+        if (AiTranslationService.getConfig().enabled) {
+          builder.append("<td class=\"footerlineseparator\">"); //$NON-NLS-1$
+          builder.append("|"); //$NON-NLS-1$
+          builder.append("</td>"); //$NON-NLS-1$
+
+          builder.append("<td class=\"footerline\">"); //$NON-NLS-1$
+          link = HANDLER_PROTOCOL + TRANSLATE_HANDLER_ID + "?" + news.getId(); //$NON-NLS-1$
+          imageLink(builder, link, Messages.NewsBrowserLabelProvider_TRANSLATE, Messages.NewsBrowserLabelProvider_TRANSLATE_NEWS, null, "/icons/obj16/mono_translate.gif", "mono_translate.gif", Dynamic.TRANSLATE_LINK.getId(news), null, Dynamic.TRANSLATE_LINK_TEXT.getId(news)); //$NON-NLS-1$ //$NON-NLS-2$
           builder.append("</td>"); //$NON-NLS-1$
         }
 
@@ -1566,6 +1596,15 @@ public class NewsBrowserLabelProvider extends LabelProvider {
       else
         span(builder, StringUtils.htmlEscape(label.getName()), null, label.getColor());
     }
+  }
+
+  private void fillAiTranslation(StringBuilder builder, INews news, boolean withInternalLinks) {
+    if (!AiTranslationService.getConfig().enabled)
+      return;
+
+    String translation = AiTranslationService.getCachedTranslation(news);
+    if (translation != null)
+      builder.append(AiTranslationFormatter.toHtml(translation, news.getId(), withInternalLinks));
   }
 
   private void fillAiSummary(StringBuilder builder, INews news, boolean withInternalLinks) {

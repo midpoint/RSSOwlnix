@@ -114,6 +114,7 @@ import org.rssowl.ui.internal.ILinkHandler;
 import org.rssowl.ui.internal.OwlUI;
 import org.rssowl.ui.internal.OwlUI.Layout;
 import org.rssowl.ui.internal.actions.AiSummaryAction;
+import org.rssowl.ui.internal.actions.AiTranslationAction;
 import org.rssowl.ui.internal.actions.ArchiveNewsAction;
 import org.rssowl.ui.internal.actions.AutomateFilterAction;
 import org.rssowl.ui.internal.actions.CreateFilterAction.PresetAction;
@@ -130,6 +131,8 @@ import org.rssowl.ui.internal.undo.NewsStateOperation;
 import org.rssowl.ui.internal.undo.StickyOperation;
 import org.rssowl.ui.internal.ai.AiSummaryFormatter;
 import org.rssowl.ui.internal.ai.AiSummaryService;
+import org.rssowl.ui.internal.ai.AiTranslationFormatter;
+import org.rssowl.ui.internal.ai.AiTranslationService;
 import org.rssowl.ui.internal.undo.UndoStack;
 import org.rssowl.ui.internal.util.ArticleExtractor;
 import org.rssowl.ui.internal.util.HtmlToMarkdown;
@@ -190,6 +193,7 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
   static final String PREVIOUS_NEWS_HANDLER_ID = "org.rssowl.ui.PreviousNews"; //$NON-NLS-1$
   static final String PREVIOUS_UNREAD_NEWS_HANDLER_ID = "org.rssowl.ui.PreviousUnreadNews"; //$NON-NLS-1$
   static final String TRANSFORM_HANDLER_ID = "org.rssowl.ui.TransformNews"; //$NON-NLS-1$
+  static final String TRANSLATE_HANDLER_ID = "org.rssowl.ui.TranslateNews"; //$NON-NLS-1$
   static final String RELATED_NEWS_MENU_HANDLER_ID = "org.rssowl.ui.RelatedNewsMenu"; //$NON-NLS-1$
   static final String NEXT_PAGE_HANDLER_ID = "org.rssowl.ui.NextPage"; //$NON-NLS-1$
   static final String SCROLL_NEXT_PAGE_HANDLER_ID = "org.rssowl.ui.ScrollNextPage"; //$NON-NLS-1$
@@ -421,11 +425,15 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
     fBrowser.addLinkHandler(PREVIOUS_NEWS_HANDLER_ID, this);
     fBrowser.addLinkHandler(PREVIOUS_UNREAD_NEWS_HANDLER_ID, this);
     fBrowser.addLinkHandler(TRANSFORM_HANDLER_ID, this);
+    fBrowser.addLinkHandler(TRANSLATE_HANDLER_ID, this);
     fBrowser.addLinkHandler(RELATED_NEWS_MENU_HANDLER_ID, this);
     fBrowser.addLinkHandler(NEXT_PAGE_HANDLER_ID, this);
     fBrowser.addLinkHandler(SCROLL_NEXT_PAGE_HANDLER_ID, this);
     fBrowser.addLinkHandler(AiSummaryFormatter.REFRESH_HANDLER_ID, this);
     fBrowser.addLinkHandler(AiSummaryFormatter.COPY_HANDLER_ID, this);
+    fBrowser.addLinkHandler(AiTranslationFormatter.REFRESH_HANDLER_ID, this);
+    fBrowser.addLinkHandler(AiTranslationFormatter.COPY_HANDLER_ID, this);
+    fBrowser.addLinkHandler(AiTranslationFormatter.ORIGINAL_HANDLER_ID, this);
 
     /* Forward key strokes from the browser to the workbench key bindings */
     try {
@@ -722,10 +730,11 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
             manager.add(new OpenInExternalBrowserAction(fCurrentSelection));
         }
 
-        /* AI Summary */
+        /* AI Summary / Translate */
         if (!fCurrentSelection.isEmpty() && !ModelUtils.isEntityGroupSelected(fCurrentSelection)) {
           manager.add(new Separator("ai")); //$NON-NLS-1$
           manager.add(new AiSummaryAction(fCurrentSelection, fBrowser.getControl().getShell(), NewsBrowserViewer.this));
+          manager.add(new AiTranslationAction(fCurrentSelection, fBrowser.getControl().getShell(), NewsBrowserViewer.this));
         }
 
         /* Attachments */
@@ -1307,6 +1316,37 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
         if (summary != null)
           copyToClipboard(summary);
       }
+    }
+
+    /* Translate News */
+    else if (queryProvided && TRANSLATE_HANDLER_ID.equals(id)) {
+      INews news = getNews(query);
+      if (news != null)
+        AiTranslationAction.showOrGenerate(news, fBrowser.getControl().getShell(), this);
+    }
+
+    /* Regenerate AI Translation */
+    else if (queryProvided && AiTranslationFormatter.REFRESH_HANDLER_ID.equals(id)) {
+      INews news = getNews(query);
+      if (news != null)
+        AiTranslationAction.regenerate(news, fBrowser.getControl().getShell(), this);
+    }
+
+    /* Copy AI Translation */
+    else if (queryProvided && AiTranslationFormatter.COPY_HANDLER_ID.equals(id)) {
+      INews news = getNews(query);
+      if (news != null) {
+        String translation = AiTranslationService.getCachedTranslation(news);
+        if (translation != null)
+          copyToClipboard(translation);
+      }
+    }
+
+    /* Show Original Article */
+    else if (queryProvided && AiTranslationFormatter.ORIGINAL_HANDLER_ID.equals(id)) {
+      INews news = getNews(query);
+      if (news != null)
+        AiTranslationAction.showOriginal(news, this);
     }
 
     /* Reveal Next Page */
@@ -2193,6 +2233,59 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
       refresh();
 
     return true;
+  }
+
+  /**
+   * Refreshes the article view if it currently displays the given news so that
+   * a cached translation becomes visible.
+   *
+   * @param newsId the ID of the news.
+   * @return <code>true</code> if the article view was refreshed.
+   */
+  public boolean showTranslation(long newsId) {
+    if (!fViewModel.hasNews(newsId) || !fViewModel.isNewsVisible(newsId))
+      return false;
+
+    String url = fBrowser.getControl().getUrl();
+    if (!fServer.isDisplayOperation(url))
+      return false;
+
+    INews news = resolve(newsId);
+    if (news == null)
+      return false;
+
+    String translation = AiTranslationService.getCachedTranslation(news);
+    if (translation == null)
+      return false;
+
+    /* Insert the box without reloading the page to keep the scroll position */
+    String html = AiTranslationFormatter.toHtml(translation, newsId, true);
+    StringBuilder js = new StringBuilder();
+    js.append("var content = document.getElementById('").append(Dynamic.CONTENT.getId(newsId)).append("'); "); //$NON-NLS-1$ //$NON-NLS-2$
+    js.append("if (content) { "); //$NON-NLS-1$
+    js.append("var old = document.getElementById('aiTranslation").append(newsId).append("'); "); //$NON-NLS-1$ //$NON-NLS-2$
+    js.append("if (old && old.parentNode) old.parentNode.removeChild(old); "); //$NON-NLS-1$
+    js.append("content.insertAdjacentHTML('afterbegin', '").append(escapeForJs(html)).append("'); "); //$NON-NLS-1$ //$NON-NLS-2$
+    js.append("}"); //$NON-NLS-1$
+
+    if (!fBrowser.execute(js.toString(), "showAiTranslation")) //$NON-NLS-1$
+      refresh();
+
+    return true;
+  }
+
+  /**
+   * Removes the translation box of the given news from the article view so
+   * that the original article is shown again.
+   *
+   * @param newsId the ID of the news.
+   */
+  public void hideTranslation(long newsId) {
+    StringBuilder js = new StringBuilder();
+    js.append("var box = document.getElementById('aiTranslation").append(newsId).append("'); "); //$NON-NLS-1$ //$NON-NLS-2$
+    js.append("if (box && box.parentNode) box.parentNode.removeChild(box);"); //$NON-NLS-1$
+
+    fBrowser.execute(js.toString(), "hideAiTranslation"); //$NON-NLS-1$
   }
 
   private String escapeForJs(String str) {

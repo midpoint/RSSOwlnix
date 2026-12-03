@@ -138,6 +138,8 @@ public class Messages extends NLS {
   public static String Controller_UPDATING_FEEDS_JOB;
   public static String Controller_WORK;
   public static String CoolBarAdvisor_ACTIVITY;
+  public static String CoolBarAdvisor_AI_SUMMARY;
+  public static String CoolBarAdvisor_AI_SUMMARY_NEWS;
   public static String CoolBarAdvisor_ARCHIVE;
   public static String CoolBarAdvisor_ARCHIVE_NEWS;
   public static String CoolBarAdvisor_ATTACHMENTS;
@@ -190,6 +192,8 @@ public class Messages extends NLS {
   public static String CoolBarAdvisor_SEPARATOR;
   public static String CoolBarAdvisor_SHARE;
   public static String CoolBarAdvisor_SHARE_NEWS;
+  public static String CoolBarAdvisor_TRANSLATE;
+  public static String CoolBarAdvisor_TRANSLATE_NEWS;
   public static String CoolBarAdvisor_STICKY;
   public static String CoolBarAdvisor_STOP;
   public static String CoolBarAdvisor_STOP_UPDATES;
