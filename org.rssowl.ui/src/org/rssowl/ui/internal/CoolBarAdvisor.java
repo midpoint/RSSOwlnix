@@ -479,6 +479,8 @@ public class CoolBarAdvisor {
         update(CoolBarItem.UPDATE, selection, part, false);
         update(CoolBarItem.ATTACHMENTS, selection, part, false);
         update(CoolBarItem.ARCHIVE, selection, part, false);
+        update(CoolBarItem.AI_SUMMARY, selection, part, false);
+        update(CoolBarItem.TRANSLATE, selection, part, false);
       }
     };
 
@@ -538,6 +540,12 @@ public class CoolBarAdvisor {
         update(CoolBarItem.SAVE_AS, null, part, false);
         update(CoolBarItem.PRINT, null, part, false);
         update(CoolBarItem.MARK_ALL_READ, null, part, false);
+
+        ISelection partSelection = null;
+        if (part.getSite() != null && part.getSite().getSelectionProvider() != null)
+          partSelection = part.getSite().getSelectionProvider().getSelection();
+        update(CoolBarItem.AI_SUMMARY, partSelection, part, false);
+        update(CoolBarItem.TRANSLATE, partSelection, part, false);
         update(CoolBarItem.CLOSE, null, part, false);
         update(CoolBarItem.CLOSE_OTHERS, null, part, false);
         update(CoolBarItem.CLOSE_ALL, null, part, false);
