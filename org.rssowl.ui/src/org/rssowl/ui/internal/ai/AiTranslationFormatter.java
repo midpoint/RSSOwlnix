@@ -164,9 +164,19 @@ public final class AiTranslationFormatter {
 
     if (paired) {
       for (int i = 0; i < blocks.size(); i++) {
+        String block = blocks.get(i);
+
+        /* Images and other non-text blocks are shown once, they are not translated */
+        if (!isText(block)) {
+          builder.append("<div class=\"aiOriginalParagraph\">"); //$NON-NLS-1$
+          builder.append(MarkdownRenderer.toHtml(block));
+          builder.append("</div>\n"); //$NON-NLS-1$
+          continue;
+        }
+
         if (!translationOnly) {
           builder.append("<div class=\"aiOriginalParagraph\">"); //$NON-NLS-1$
-          builder.append(MarkdownRenderer.toHtml(blocks.get(i)));
+          builder.append(MarkdownRenderer.toHtml(block));
           builder.append("</div>\n"); //$NON-NLS-1$
         }
 
@@ -175,7 +185,22 @@ public final class AiTranslationFormatter {
         builder.append("</div>\n"); //$NON-NLS-1$
       }
     } else {
-      builder.append(MarkdownRenderer.toHtml(String.join("\n\n", translated))); //$NON-NLS-1$
+      /* The original already shows the images, only text is added below it */
+      List<String> text = new ArrayList<>();
+      for (String block : translated) {
+        if (isText(block))
+          text.add(block);
+      }
+
+      /* Without the original, its images are still shown once */
+      if (translationOnly) {
+        for (String block : blocks) {
+          if (!isText(block))
+            builder.append(MarkdownRenderer.toHtml(block));
+        }
+      }
+
+      builder.append(MarkdownRenderer.toHtml(String.join("\n\n", text))); //$NON-NLS-1$
     }
 
     builder.append("</div>\n"); //$NON-NLS-1$
@@ -190,6 +215,20 @@ public final class AiTranslationFormatter {
 
     builder.append("</div>\n"); //$NON-NLS-1$
     return builder.toString();
+  }
+
+  /**
+   * @param block a markdown block of the article.
+   * @return <code>true</code> if the block contains text that can be translated,
+   * <code>false</code> for images and other non-text blocks.
+   */
+  static boolean isText(String block) {
+    /* Services sometimes rewrite the parentheses of images to full width */
+    String text = block.replaceAll("!\\[[^\\]]*\\][(（][^)）]*[)）]", " "); //$NON-NLS-1$ //$NON-NLS-2$
+
+    /* Embedded media and images are raw HTML without any text */
+    text = text.replaceAll("(?s)<[^>]+>", " ").trim(); //$NON-NLS-1$ //$NON-NLS-2$
+    return text.length() > 0;
   }
 
   private static String actionLink(String handlerId, long newsId, String label) {

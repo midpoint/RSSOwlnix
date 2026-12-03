@@ -97,6 +97,28 @@ public class AiTranslationFormatterTest {
   }
 
   /**
+  * Tests that an image paragraph is rendered only once, and not below itself
+  * as an untranslated paragraph.
+  */
+  @Test
+  public void testRenderImageOnce() {
+    String translation = AiTranslationFormatter.joinBlocks(List.of("Text.", "![A picture](a.png)", "More.")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    String html = AiTranslationFormatter.render("<p>Text.</p><p><img src=\"a.png\" alt=\"A picture\"/></p><p>More.</p>", translation, 9, false, false); //$NON-NLS-1$
+
+    assertEquals(1, html.split("a.png", -1).length - 1); //$NON-NLS-1$
+    assertEquals(2, html.split("aiTranslatedParagraph", -1).length - 1); //$NON-NLS-1$
+
+    /* A service that rewrites the image parentheses must not duplicate it */
+    String rewritten = AiTranslationFormatter.render("<p><img src=\"b.png\" alt=\"B\"/></p>", "![B]（b.png）", 10, false, false); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    assertEquals(1, rewritten.split("b.png", -1).length - 1); //$NON-NLS-1$
+
+    /* Embedded media is raw html without text and must not be duplicated */
+    String media = "<div class=\"rssowl-video\" data-rssowl-video=\"1\"><video controls poster=\"v.jpg\"><source src=\"v.mp4\" type=\"video/mp4\"/></video></div>"; //$NON-NLS-1$
+    String mediaHtml = AiTranslationFormatter.render(media, media, 11, false, false); //$NON-NLS-1$
+    assertEquals(1, mediaHtml.split("v\\.mp4", -1).length - 1); //$NON-NLS-1$
+  }
+
+  /**
    * Tests that the original is omitted when only the translation is shown.
    */
   @Test
