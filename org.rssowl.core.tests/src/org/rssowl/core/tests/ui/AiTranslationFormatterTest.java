@@ -55,6 +55,31 @@ public class AiTranslationFormatterTest {
   }
 
   /**
+   * Tests that paragraphs separated by double line breaks survive the hard
+   * line breaks of the markdown conversion.
+   */
+  @Test
+  public void testSplitByLineBreaks() {
+    String html = "<div>One<br>continues.<br><br>Two.<br><br>Three.</div>"; //$NON-NLS-1$
+
+    List<String> blocks = AiTranslationFormatter.splitIntoBlocks(html);
+
+    assertEquals(3, blocks.size());
+    assertEquals("Two.", blocks.get(1)); //$NON-NLS-1$
+    assertEquals("Three.", blocks.get(2)); //$NON-NLS-1$
+  }
+
+  /**
+   * Tests that a translation without separators is split by blank lines.
+   */
+  @Test
+  public void testSplitTranslationFallback() {
+    List<String> blocks = AiTranslationFormatter.splitTranslation("One.\n\nTwo.", 2); //$NON-NLS-1$
+
+    assertEquals(2, blocks.size());
+  }
+
+  /**
    * Tests that paired paragraphs are rendered one below the other.
    */
   @Test

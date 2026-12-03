@@ -39,7 +39,6 @@ import org.rssowl.ui.internal.ai.AiSummaryService.AiSummaryException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Pattern;
 
 /**
  * Translates a news article with the same OpenAI compatible chat completions
@@ -64,6 +63,12 @@ public final class AiTranslationService {
 
   /** Translate with a DeepLX compatible API */
   public static final int ENGINE_DEEPLX = 1;
+
+  /* Prefix that marks a paragraph to keep without translating it */
+  private static final String KEEP_AS_IS = "\u0000"; //$NON-NLS-1$
+
+  /* Characters of paragraphs sent to a DeepLX service in one request */
+  private static final int DEEPLX_BATCH_CHARS = 3000;
 
   /* Path of the translate endpoint of a DeepLX compatible service */
   private static final String DEEPLX_TRANSLATE_PATH = "/translate"; //$NON-NLS-1$
@@ -227,7 +232,7 @@ public final class AiTranslationService {
       text = text.substring(0, MAX_CHARS).trim();
 
     if (config.engine == ENGINE_DEEPLX)
-      return translateWithDeepLX(config, text, monitor).trim();
+      return translateWithDeepLX(config, blocks, monitor).trim();
 
     List<JSONObject> messages = new ArrayList<>();
     messages.add(AiSummaryService.createMessage("system", createSystemPrompt(config))); //$NON-NLS-1$
@@ -237,38 +242,85 @@ public final class AiTranslationService {
   }
 
   /**
-   * Translates the text with a DeepLX compatible API. DeepLX takes the text
-   * of a request, so each paragraph is sent separately to keep the paragraph
-   * layout of the article.
+   * Translates the paragraphs with a DeepLX compatible API. Paragraphs are
+   * sent in groups to keep the number of requests low, with the separators
+   * sent along so that the response can be split back into the same number of
+   * paragraphs.
    *
    * @param config the translation settings.
-   * @param text the text with paragraphs separated by {@link AiTranslationFormatter#BLOCK_SEPARATOR}.
+   * @param blocks the paragraphs of the article in markdown.
    * @param monitor the monitor to check for cancellation.
-   * @return the translated text with the same separators.
+   * @return the translated text with paragraphs separated by {@link AiTranslationFormatter#BLOCK_SEPARATOR}.
    * @throws AiSummaryException in case of an error.
    */
-  private static String translateWithDeepLX(Config config, String text, IProgressMonitor monitor) throws AiSummaryException {
+  private static String translateWithDeepLX(Config config, List<String> blocks, IProgressMonitor monitor) throws AiSummaryException {
     String endpoint = createDeepLXEndpoint(config.baseUrl);
-    StringBuilder translation = new StringBuilder(text.length());
+    StringBuilder translation = new StringBuilder();
 
-    for (String block : text.split(Pattern.quote(AiTranslationFormatter.BLOCK_SEPARATOR))) {
-      if (monitor.isCanceled())
-        throw new AiSummaryException(Messages.AiSummaryService_CANCELED);
+    /* Image only paragraphs are left as they are, they are not translatable */
+    List<String> translatable = new ArrayList<>(blocks);
+    for (int i = 0; i < translatable.size(); i++) {
+      if (isImageOnly(translatable.get(i)))
+        translatable.set(i, KEEP_AS_IS + translatable.get(i));
+    }
 
-      if (block.trim().length() == 0)
-        continue;
+    List<String> batch = new ArrayList<>();
+    int batchChars = 0;
+    for (String block : translatable) {
+      if (!batch.isEmpty() && batchChars + block.length() > DEEPLX_BATCH_CHARS) {
+        translateDeepLXBatch(endpoint, config, batch, translation, monitor);
+        batch.clear();
+        batchChars = 0;
+      }
 
+      /* A paragraph that must stay as it is needs its own batch */
+      if (block.startsWith(KEEP_AS_IS) && !batch.isEmpty()) {
+        translateDeepLXBatch(endpoint, config, batch, translation, monitor);
+        batch.clear();
+        batchChars = 0;
+      }
+
+      batch.add(block);
+      batchChars += block.length() + AiTranslationFormatter.BLOCK_SEPARATOR.length();
+
+      if (block.startsWith(KEEP_AS_IS)) {
+        translateDeepLXBatch(endpoint, config, batch, translation, monitor);
+        batch.clear();
+        batchChars = 0;
+      }
+    }
+
+    translateDeepLXBatch(endpoint, config, batch, translation, monitor);
+    return translation.toString();
+  }
+
+  private static void translateDeepLXBatch(String endpoint, Config config, List<String> batch, StringBuilder translation, IProgressMonitor monitor) throws AiSummaryException {
+    if (batch.isEmpty())
+      return;
+
+    List<String> translated;
+    if (batch.size() == 1 && batch.get(0).startsWith(KEEP_AS_IS)) {
+      translated = batch;
+    } else if (batch.size() == 1) {
+      translated = List.of(translateBlockWithDeepLX(endpoint, batch.get(0), config.language, config.apiKey, config.timeoutSeconds, monitor));
+    } else {
+      String response = translateBlockWithDeepLX(endpoint, AiTranslationFormatter.joinBlocks(batch), config.language, config.apiKey, config.timeoutSeconds, monitor);
+      translated = AiTranslationFormatter.splitTranslation(response, batch.size());
+
+      /* The service may drop or merge paragraphs, translate them one by one */
+      if (translated.size() != batch.size()) {
+        translated = new ArrayList<>(batch.size());
+        for (String block : batch)
+          translated.add(block.startsWith(KEEP_AS_IS) ? block : translateBlockWithDeepLX(endpoint, block, config.language, config.apiKey, config.timeoutSeconds, monitor));
+      }
+    }
+
+    for (String block : translated) {
       if (translation.length() > 0)
         translation.append("\n\n").append(AiTranslationFormatter.BLOCK_SEPARATOR).append("\n\n"); //$NON-NLS-1$ //$NON-NLS-2$
 
-      /* Image only paragraphs are kept so that the layout stays intact */
-      if (isImageOnly(block.trim()))
-        translation.append(block.trim());
-      else
-        translation.append(translateBlockWithDeepLX(endpoint, block.trim(), config.language, config.apiKey, config.timeoutSeconds, monitor));
+      translation.append(block.startsWith(KEEP_AS_IS) ? block.substring(KEEP_AS_IS.length()) : block);
     }
-
-    return translation.toString();
   }
 
   private static boolean isImageOnly(String block) {

@@ -48,6 +48,9 @@ public final class AiTranslationFormatter {
   /** Separator between the translatable paragraphs */
   public static final String BLOCK_SEPARATOR = "<<<PARA>>>"; //$NON-NLS-1$
 
+  /* Separates paragraphs; tolerates the spaces of markdown hard line breaks */
+  private static final String BLANK_LINE = "\\n(?:[ \\t\\u00A0]*\\n)+"; //$NON-NLS-1$
+
   /* Width of the column used to cut long blocks into translatable pieces */
   private static final int MAX_BLOCK_CHARS = 1500;
 
@@ -72,7 +75,8 @@ public final class AiTranslationFormatter {
     if (markdown.length() == 0)
       return blocks;
 
-    for (String block : markdown.split("\\n{2,}")) { //$NON-NLS-1$
+    /* Blank lines may contain trailing spaces of hard line breaks */
+    for (String block : markdown.split(BLANK_LINE)) {
       String value = block.trim();
       while (value.length() > MAX_BLOCK_CHARS) {
         int end = value.lastIndexOf(' ', MAX_BLOCK_CHARS);
@@ -98,15 +102,29 @@ public final class AiTranslationFormatter {
   }
 
   /**
+   * Splits a cached translation into paragraphs. Services may drop the
+   * separator, so blank lines are used as a fallback when the separators do
+   * not produce the expected number of paragraphs.
+   *
    * @param translation the cached translation.
-   * @return the translated blocks as separated by {@link #BLOCK_SEPARATOR}.
+   * @param expectedBlocks the number of paragraphs of the original article.
+   * @return the translated blocks.
    */
-  public static List<String> splitTranslation(String translation) {
+  public static List<String> splitTranslation(String translation, int expectedBlocks) {
+    List<String> blocks = split(translation, Pattern.quote(BLOCK_SEPARATOR));
+    if (blocks.size() != expectedBlocks || blocks.size() == 1)
+      blocks = split(translation, BLANK_LINE);
+
+    return blocks;
+  }
+
+  private static List<String> split(String text, String regex) {
     List<String> blocks = new ArrayList<>();
-    if (translation == null)
+    if (text == null)
       return blocks;
 
-    for (String block : translation.replace("\r\n", "\n").replace('\r', '\n').split(Pattern.quote(BLOCK_SEPARATOR))) { //$NON-NLS-1$ //$NON-NLS-2$
+    String normalized = text.replace("\r\n", "\n").replace('\r', '\n'); //$NON-NLS-1$ //$NON-NLS-2$
+    for (String block : normalized.split(regex)) {
       String value = block.trim();
       if (value.length() > 0)
         blocks.add(value);
@@ -131,7 +149,7 @@ public final class AiTranslationFormatter {
    */
   public static String render(String originalHtml, String translation, long newsId, boolean withActions, boolean translationOnly) {
     List<String> blocks = splitIntoBlocks(originalHtml);
-    List<String> translated = splitTranslation(translation);
+    List<String> translated = splitTranslation(translation, blocks.size());
     boolean paired = blocks.size() == translated.size() && blocks.size() > 0;
 
     StringBuilder builder = new StringBuilder(1024);
