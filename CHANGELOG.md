@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.16
+- Show images and media only once in translations
+
 # 3.0.15
 - Fix paragraph splitting for DeepLX translations
 
