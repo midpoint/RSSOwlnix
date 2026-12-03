@@ -24,12 +24,16 @@
 
 package org.rssowl.ui.internal.ai;
 
-import org.rssowl.core.util.StringUtils;
+import org.rssowl.ui.internal.util.HtmlToMarkdown;
 import org.rssowl.ui.internal.util.MarkdownRenderer;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+
 /**
- * Renders the plain text translation of an AI service as an HTML box that is
- * embedded at the top of a news article.
+ * Splits an article into natural paragraphs and renders the translation
+ * paragraph by paragraph, either below the original or as the only content.
  *
  * @author RSSOwl Development Team
  */
@@ -41,27 +45,121 @@ public final class AiTranslationFormatter {
   /** Handler ID to copy the translation of a news */
   public static final String COPY_HANDLER_ID = "org.rssowl.ui.AiTranslationCopy"; //$NON-NLS-1$
 
-  /** Handler ID to hide the translation and show the original again */
-  public static final String ORIGINAL_HANDLER_ID = "org.rssowl.ui.AiTranslationOriginal"; //$NON-NLS-1$
+  /** Separator between the translatable paragraphs */
+  public static final String BLOCK_SEPARATOR = "<<<PARA>>>"; //$NON-NLS-1$
+
+  /* Width of the column used to cut long blocks into translatable pieces */
+  private static final int MAX_BLOCK_CHARS = 1500;
 
   private AiTranslationFormatter() {
     // Do not instantiate
   }
 
   /**
-   * @param translation the plain text or markdown translation.
-   * @param newsId the ID of the news the translation belongs to.
-   * @param withActions if <code>true</code>, links to retranslate and copy
-   * the translation are added.
-   * @return the HTML of the translation box.
+   * Splits the content of an article into markdown blocks, one per natural
+   * paragraph. Blocks that only contain an image are kept as they are so that
+   * the layout of the article is not lost.
+   *
+   * @param html the article content as HTML.
+   * @return the paragraphs of the article in markdown.
    */
-  public static String toHtml(String translation, long newsId, boolean withActions) {
-    StringBuilder builder = new StringBuilder(512);
+  public static List<String> splitIntoBlocks(String html) {
+    List<String> blocks = new ArrayList<>();
+    if (html == null || html.length() == 0)
+      return blocks;
+
+    String markdown = HtmlToMarkdown.toMarkdown(html, null);
+    if (markdown.length() == 0)
+      return blocks;
+
+    for (String block : markdown.split("\\n{2,}")) { //$NON-NLS-1$
+      String value = block.trim();
+      while (value.length() > MAX_BLOCK_CHARS) {
+        int end = value.lastIndexOf(' ', MAX_BLOCK_CHARS);
+        if (end <= 0)
+          end = MAX_BLOCK_CHARS;
+        blocks.add(value.substring(0, end).trim());
+        value = value.substring(end).trim();
+      }
+
+      if (value.length() > 0)
+        blocks.add(value);
+    }
+
+    return blocks;
+  }
+
+  /**
+   * @param blocks the blocks to join.
+   * @return the blocks separated by {@link #BLOCK_SEPARATOR}.
+   */
+  public static String joinBlocks(List<String> blocks) {
+    return String.join("\n\n" + BLOCK_SEPARATOR + "\n\n", blocks); //$NON-NLS-1$ //$NON-NLS-2$
+  }
+
+  /**
+   * @param translation the cached translation.
+   * @return the translated blocks as separated by {@link #BLOCK_SEPARATOR}.
+   */
+  public static List<String> splitTranslation(String translation) {
+    List<String> blocks = new ArrayList<>();
+    if (translation == null)
+      return blocks;
+
+    for (String block : translation.replace("\r\n", "\n").replace('\r', '\n').split(Pattern.quote(BLOCK_SEPARATOR))) { //$NON-NLS-1$ //$NON-NLS-2$
+      String value = block.trim();
+      if (value.length() > 0)
+        blocks.add(value);
+    }
+
+    return blocks;
+  }
+
+  /**
+   * Renders the original article and its translation. When both are split into
+   * the same number of paragraphs, each translated paragraph is shown directly
+   * below its original. Otherwise the original is shown as a whole followed by
+   * the translation.
+   *
+   * @param originalHtml the original content of the news.
+   * @param translation the markdown translation.
+   * @param newsId the ID of the news the translation belongs to.
+   * @param withActions if <code>true</code>, links to retranslate and copy the
+   * translation are added.
+   * @param translationOnly if <code>true</code>, only the translation is shown.
+   * @return the HTML of the article and the translation.
+   */
+  public static String render(String originalHtml, String translation, long newsId, boolean withActions, boolean translationOnly) {
+    List<String> blocks = splitIntoBlocks(originalHtml);
+    List<String> translated = splitTranslation(translation);
+    boolean paired = blocks.size() == translated.size() && blocks.size() > 0;
+
+    StringBuilder builder = new StringBuilder(1024);
+
+    /* Keep the original above the translation box when paragraphs cannot be paired */
+    if (!paired && !translationOnly && originalHtml != null)
+      builder.append(originalHtml).append("\n"); //$NON-NLS-1$
 
     builder.append("<div id=\"aiTranslation").append(newsId).append("\" class=\"aiTranslation\">\n"); //$NON-NLS-1$ //$NON-NLS-2$
     builder.append("<div class=\"aiTranslationTitle\">").append(Messages.AiTranslationFormatter_TITLE).append("</div>\n"); //$NON-NLS-1$ //$NON-NLS-2$
     builder.append("<div class=\"aiTranslationBody\">\n"); //$NON-NLS-1$
-    builder.append(MarkdownRenderer.toHtml(translation));
+
+    if (paired) {
+      for (int i = 0; i < blocks.size(); i++) {
+        if (!translationOnly) {
+          builder.append("<div class=\"aiOriginalParagraph\">"); //$NON-NLS-1$
+          builder.append(MarkdownRenderer.toHtml(blocks.get(i)));
+          builder.append("</div>\n"); //$NON-NLS-1$
+        }
+
+        builder.append("<div class=\"aiTranslatedParagraph\">"); //$NON-NLS-1$
+        builder.append(MarkdownRenderer.toHtml(translated.get(i)));
+        builder.append("</div>\n"); //$NON-NLS-1$
+      }
+    } else {
+      builder.append(MarkdownRenderer.toHtml(String.join("\n\n", translated))); //$NON-NLS-1$
+    }
+
     builder.append("</div>\n"); //$NON-NLS-1$
 
     if (withActions) {
@@ -69,8 +167,6 @@ public final class AiTranslationFormatter {
       builder.append(actionLink(REFRESH_HANDLER_ID, newsId, Messages.AiTranslationFormatter_REGENERATE));
       builder.append("<span class=\"aiTranslationSeparator\">&#183;</span>"); //$NON-NLS-1$
       builder.append(actionLink(COPY_HANDLER_ID, newsId, Messages.AiTranslationFormatter_COPY));
-      builder.append("<span class=\"aiTranslationSeparator\">&#183;</span>"); //$NON-NLS-1$
-      builder.append(actionLink(ORIGINAL_HANDLER_ID, newsId, Messages.AiTranslationFormatter_VIEW_ORIGINAL));
       builder.append("</div>\n"); //$NON-NLS-1$
     }
 
@@ -87,7 +183,7 @@ public final class AiTranslationFormatter {
   }
 
   private static String escape(String text) {
-    if (!StringUtils.isSet(text))
+    if (text == null || text.length() == 0)
       return ""; //$NON-NLS-1$
 
     return text.replace("&", "&amp;") //$NON-NLS-1$ //$NON-NLS-2$

@@ -428,10 +428,25 @@ public final class AiSummaryService {
   }
 
   private static String post(Config config, String body, IProgressMonitor monitor) throws AiSummaryException {
+    return postJson(createEndpoint(config.baseUrl), body, config.apiKey, config.timeoutSeconds, monitor);
+  }
+
+  /**
+   * Sends a JSON POST request to the given endpoint and returns the response
+   * body. The request honors the proxy settings of RSSOwl.
+   *
+   * @param endpoint the absolute URL to post to.
+   * @param body the JSON request body.
+   * @param apiKey the bearer token to send or <code>null</code>.
+   * @param timeoutSeconds the request timeout in seconds.
+   * @param monitor the monitor to check for cancellation.
+   * @return the response body.
+   * @throws AiSummaryException in case of an error.
+   */
+  public static String postJson(String endpoint, String body, String apiKey, int timeoutSeconds, IProgressMonitor monitor) throws AiSummaryException {
     if (monitor.isCanceled())
       throw new AiSummaryException(Messages.AiSummaryService_CANCELED);
 
-    String endpoint = createEndpoint(config.baseUrl);
     URI endpointUri;
     try {
       endpointUri = new URI(endpoint);
@@ -440,6 +455,8 @@ public final class AiSummaryService {
     }
 
     IProxyCredentials proxyCredentials = getProxyCredentials(endpointUri);
+    Config config = new Config();
+    config.timeoutSeconds = timeoutSeconds;
     RequestConfig requestConfig = createRequestConfig(config, proxyCredentials);
     BasicCredentialsProvider credentialsProvider = createCredentialsProvider(proxyCredentials);
 
@@ -449,8 +466,8 @@ public final class AiSummaryService {
       post.setEntity(new StringEntity(body, ContentType.create("application/json", java.nio.charset.StandardCharsets.UTF_8))); //$NON-NLS-1$
       post.setHeader(HttpHeaders.ACCEPT, "application/json"); //$NON-NLS-1$
 
-      if (StringUtils.isSet(config.apiKey))
-        post.setHeader(HttpHeaders.AUTHORIZATION, "Bearer " + config.apiKey.trim()); //$NON-NLS-1$
+      if (StringUtils.isSet(apiKey))
+        post.setHeader(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey.trim()); //$NON-NLS-1$
 
       try (CloseableHttpResponse response = client.execute(post)) {
         int statusCode = response.getCode();

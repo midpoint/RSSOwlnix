@@ -433,7 +433,6 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
     fBrowser.addLinkHandler(AiSummaryFormatter.COPY_HANDLER_ID, this);
     fBrowser.addLinkHandler(AiTranslationFormatter.REFRESH_HANDLER_ID, this);
     fBrowser.addLinkHandler(AiTranslationFormatter.COPY_HANDLER_ID, this);
-    fBrowser.addLinkHandler(AiTranslationFormatter.ORIGINAL_HANDLER_ID, this);
 
     /* Forward key strokes from the browser to the workbench key bindings */
     try {
@@ -1342,13 +1341,6 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
       }
     }
 
-    /* Show Original Article */
-    else if (queryProvided && AiTranslationFormatter.ORIGINAL_HANDLER_ID.equals(id)) {
-      INews news = getNews(query);
-      if (news != null)
-        AiTranslationAction.showOriginal(news, this);
-    }
-
     /* Reveal Next Page */
     else if (NEXT_PAGE_HANDLER_ID.equals(id)) {
       revealNextPage(true);
@@ -2250,42 +2242,11 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
     if (!fServer.isDisplayOperation(url))
       return false;
 
-    INews news = resolve(newsId);
-    if (news == null)
+    if (resolve(newsId) == null)
       return false;
 
-    String translation = AiTranslationService.getCachedTranslation(news);
-    if (translation == null)
-      return false;
-
-    /* Insert the box without reloading the page to keep the scroll position */
-    String html = AiTranslationFormatter.toHtml(translation, newsId, true);
-    StringBuilder js = new StringBuilder();
-    js.append("var content = document.getElementById('").append(Dynamic.CONTENT.getId(newsId)).append("'); "); //$NON-NLS-1$ //$NON-NLS-2$
-    js.append("if (content) { "); //$NON-NLS-1$
-    js.append("var old = document.getElementById('aiTranslation").append(newsId).append("'); "); //$NON-NLS-1$ //$NON-NLS-2$
-    js.append("if (old && old.parentNode) old.parentNode.removeChild(old); "); //$NON-NLS-1$
-    js.append("content.insertAdjacentHTML('afterbegin', '").append(escapeForJs(html)).append("'); "); //$NON-NLS-1$ //$NON-NLS-2$
-    js.append("}"); //$NON-NLS-1$
-
-    if (!fBrowser.execute(js.toString(), "showAiTranslation")) //$NON-NLS-1$
-      refresh();
-
+    refresh();
     return true;
-  }
-
-  /**
-   * Removes the translation box of the given news from the article view so
-   * that the original article is shown again.
-   *
-   * @param newsId the ID of the news.
-   */
-  public void hideTranslation(long newsId) {
-    StringBuilder js = new StringBuilder();
-    js.append("var box = document.getElementById('aiTranslation").append(newsId).append("'); "); //$NON-NLS-1$ //$NON-NLS-2$
-    js.append("if (box && box.parentNode) box.parentNode.removeChild(box);"); //$NON-NLS-1$
-
-    fBrowser.execute(js.toString(), "hideAiTranslation"); //$NON-NLS-1$
   }
 
   private String escapeForJs(String str) {

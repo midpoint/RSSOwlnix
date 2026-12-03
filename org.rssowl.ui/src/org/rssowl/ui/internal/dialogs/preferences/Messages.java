@@ -49,6 +49,15 @@ public class Messages extends NLS {
   public static String AiSummaryPreferencePage_TIMEOUT;
   public static String AiTranslationPreferencePage_API_KEY;
   public static String AiTranslationPreferencePage_BASE_URL;
+  public static String AiTranslationPreferencePage_DEEPLX_KEY;
+  public static String AiTranslationPreferencePage_DEEPLX_URL;
+  public static String AiTranslationPreferencePage_DEEPLX_URL_HINT;
+  public static String AiTranslationPreferencePage_DISPLAY_BELOW;
+  public static String AiTranslationPreferencePage_DISPLAY_GROUP;
+  public static String AiTranslationPreferencePage_DISPLAY_ONLY;
+  public static String AiTranslationPreferencePage_ENGINE_AI;
+  public static String AiTranslationPreferencePage_ENGINE_DEEPLX;
+  public static String AiTranslationPreferencePage_ENGINE_GROUP;
   public static String AiTranslationPreferencePage_DESCRIPTION;
   public static String AiTranslationPreferencePage_ENABLED;
   public static String AiTranslationPreferencePage_INVALID_LANGUAGE;

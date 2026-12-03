@@ -24,11 +24,14 @@
 
 package org.rssowl.core.tests.ui;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 import org.rssowl.ui.internal.ai.AiTranslationFormatter;
+
+import java.util.List;
 
 /**
  * Tests the rendering of AI generated translations.
@@ -38,29 +41,70 @@ import org.rssowl.ui.internal.ai.AiTranslationFormatter;
 public class AiTranslationFormatterTest {
 
   /**
-   * Tests that the translation box is rendered with markdown and all actions.
+   * Tests that the article is split into its natural paragraphs.
    */
   @Test
-  public void testRenderTranslation() {
-    String translation = "First **paragraph**.\n\n- One\n- Two";
-    String html = AiTranslationFormatter.toHtml(translation, 42, true);
+  public void testSplitIntoBlocks() {
+    String html = "<p>First paragraph.</p><p>Second <b>paragraph</b>.</p><img src=\"x.png\"/>";
 
-    assertTrue(html.startsWith("<div id=\"aiTranslation42\" class=\"aiTranslation\">"));
-    assertTrue(html.contains("<strong>paragraph</strong>"));
-    assertTrue(html.contains("<li>One</li>"));
-    assertTrue(html.contains("rssowl://org.rssowl.ui.AiTranslationRefresh?42"));
-    assertTrue(html.contains("rssowl://org.rssowl.ui.AiTranslationCopy?42"));
-    assertTrue(html.contains("rssowl://org.rssowl.ui.AiTranslationOriginal?42"));
+    List<String> blocks = AiTranslationFormatter.splitIntoBlocks(html);
+
+    assertEquals(3, blocks.size());
+    assertEquals("First paragraph.", blocks.get(0));
+    assertEquals("Second **paragraph**.", blocks.get(1));
   }
 
   /**
-   * Tests that action links are omitted for standalone rendering.
+   * Tests that paired paragraphs are rendered one below the other.
    */
   @Test
-  public void testRenderWithoutActions() {
-    String html = AiTranslationFormatter.toHtml("Only translated text.", 7, false);
+  public void testRenderBelowOriginal() {
+    String translation = AiTranslationFormatter.joinBlocks(List.of("第一段。", "第二段。")); //$NON-NLS-1$ //$NON-NLS-2$
+    String html = AiTranslationFormatter.render("<p>First.</p><p>Second.</p>", translation, 42, true, false); //$NON-NLS-1$ //$NON-NLS-2$
 
-    assertFalse(html.contains("aiTranslationActions"));
-    assertTrue(html.contains("<p>Only translated text.</p>"));
+    assertTrue(html.contains("<div id=\"aiTranslation42\" class=\"aiTranslation\">")); //$NON-NLS-1$
+    assertTrue(html.contains("div class=\"aiOriginalParagraph\"")); //$NON-NLS-1$
+    assertTrue(html.contains("div class=\"aiTranslatedParagraph\"")); //$NON-NLS-1$
+    assertEquals(html.indexOf("First.") < html.indexOf("第一段。"), true); //$NON-NLS-1$ //$NON-NLS-2$
+    assertEquals(html.indexOf("第一段。") < html.indexOf("Second."), true); //$NON-NLS-1$ //$NON-NLS-2$
+    assertTrue(html.contains("rssowl://org.rssowl.ui.AiTranslationRefresh?42")); //$NON-NLS-1$
+    assertTrue(html.contains("rssowl://org.rssowl.ui.AiTranslationCopy?42")); //$NON-NLS-1$
+  }
+
+  /**
+   * Tests that the original is omitted when only the translation is shown.
+   */
+  @Test
+  public void testRenderTranslationOnly() {
+    String translation = AiTranslationFormatter.joinBlocks(List.of("第一段。", "第二段。")); //$NON-NLS-1$ //$NON-NLS-2$
+    String html = AiTranslationFormatter.render("<p>First.</p><p>Second.</p>", translation, 7, false, true); //$NON-NLS-1$ //$NON-NLS-2$
+
+    assertFalse(html.contains("First.")); //$NON-NLS-1$
+    assertFalse(html.contains("aiTranslationActions")); //$NON-NLS-1$
+    assertTrue(html.contains("第一段。")); //$NON-NLS-1$
+    assertEquals(2, html.split("aiTranslatedParagraph", -1).length - 1); //$NON-NLS-1$
+  }
+
+  /**
+   * Tests the fallback when the number of paragraphs does not match.
+   */
+  @Test
+  public void testRenderUnpaired() {
+    String html = AiTranslationFormatter.render("<p>First.</p><p>Second.</p>", "Merged translation.", 3, false, false); //$NON-NLS-1$ //$NON-NLS-2$
+
+    assertTrue(html.contains("First.")); //$NON-NLS-1$
+    assertTrue(html.contains("<p>Merged translation.</p>")); //$NON-NLS-1$
+    assertFalse(html.contains("aiOriginalParagraph")); //$NON-NLS-1$
+  }
+
+  /**
+   * Tests the language mapping of the DeepLX engine.
+   */
+  @Test
+  public void testDeepLXLanguage() {
+    assertEquals("ZH", org.rssowl.ui.internal.ai.AiTranslationService.normalizeDeepLXLanguage("Chinese")); //$NON-NLS-1$ //$NON-NLS-2$
+    assertEquals("ZH", org.rssowl.ui.internal.ai.AiTranslationService.normalizeDeepLXLanguage("中文")); //$NON-NLS-1$ //$NON-NLS-2$
+    assertEquals("JA", org.rssowl.ui.internal.ai.AiTranslationService.normalizeDeepLXLanguage("ja")); //$NON-NLS-1$ //$NON-NLS-2$
+    assertEquals("FR", org.rssowl.ui.internal.ai.AiTranslationService.normalizeDeepLXLanguage("fr")); //$NON-NLS-1$ //$NON-NLS-2$
   }
 }

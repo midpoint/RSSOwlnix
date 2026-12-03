@@ -442,6 +442,17 @@ public enum Preference {
   /** Global: AI Translation Request Timeout in Seconds */
   AI_TRANSLATE_TIMEOUT("org.rssowl.pref.AiTranslateTimeout", IPreferenceType.INTEGER), //$NON-NLS-1$
 
+  /** Global: Engine used to translate articles */
+  AI_TRANSLATE_ENGINE("org.rssowl.pref.AiTranslateEngine", IPreferenceType.INTEGER), //$NON-NLS-1$
+  /** Global: DeepLX Compatible Translation Service URL */
+  AI_TRANSLATE_DEEPLX_URL("org.rssowl.pref.AiTranslateDeepLXUrl", IPreferenceType.STRING), //$NON-NLS-1$
+
+  /** Global: DeepLX Compatible Translation Service API Key */
+  AI_TRANSLATE_DEEPLX_KEY("org.rssowl.pref.AiTranslateDeepLXKey", IPreferenceType.STRING), //$NON-NLS-1$
+
+  /** Global: How AI Translations are displayed */
+  AI_TRANSLATE_DISPLAY("org.rssowl.pref.AiTranslateDisplay", IPreferenceType.INTEGER), //$NON-NLS-1$
+
   /******************************
    * Eclipse Preferences Follow *
    ******************************/

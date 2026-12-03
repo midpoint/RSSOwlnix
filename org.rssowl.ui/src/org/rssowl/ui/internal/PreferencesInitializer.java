@@ -28,6 +28,7 @@ import org.rssowl.core.persist.pref.IPreferenceScope;
 import org.rssowl.core.persist.pref.IPreferencesInitializer;
 import org.rssowl.core.persist.pref.Preference;
 import org.rssowl.ui.internal.actions.NavigationActionFactory.NavigationActionType;
+import org.rssowl.ui.internal.ai.AiTranslationService;
 import org.rssowl.ui.internal.editors.feed.NewsColumn;
 import org.rssowl.ui.internal.editors.feed.NewsFilter;
 import org.rssowl.ui.internal.views.explorer.BookMarkFilter;
@@ -314,5 +315,9 @@ public class PreferencesInitializer implements IPreferencesInitializer {
     defaultScope.putString(Preference.AI_TRANSLATE_API_KEY.id(), ""); //$NON-NLS-1$
     defaultScope.putString(Preference.AI_TRANSLATE_MODEL.id(), "gpt-4o-mini"); //$NON-NLS-1$
     defaultScope.putInteger(Preference.AI_TRANSLATE_TIMEOUT.id(), 120);
+    defaultScope.putInteger(Preference.AI_TRANSLATE_ENGINE.id(), AiTranslationService.ENGINE_AI);
+    defaultScope.putString(Preference.AI_TRANSLATE_DEEPLX_URL.id(), "https://api.deeplx.org"); //$NON-NLS-1$
+    defaultScope.putString(Preference.AI_TRANSLATE_DEEPLX_KEY.id(), ""); //$NON-NLS-1$
+    defaultScope.putInteger(Preference.AI_TRANSLATE_DISPLAY.id(), AiTranslationService.DISPLAY_BELOW_ORIGINAL);
   }
 }

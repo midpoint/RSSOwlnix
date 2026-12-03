@@ -150,18 +150,6 @@ public class AiTranslationAction extends Action {
     translate(news, config, shell, viewer);
   }
 
-  /**
-   * Hides the translation box of the given news so that the original article
-   * is shown again.
-   *
-   * @param news the news to show untranslated.
-   * @param viewer the article viewer that displays the news or <code>null</code>.
-   */
-  public static void showOriginal(INews news, NewsBrowserViewer viewer) {
-    if (viewer != null)
-      viewer.hideTranslation(news.getId());
-  }
-
   private static void translate(INews news, Config config, Shell shell, NewsBrowserViewer viewer) {
     final String[] translation = new String[1];
     final Throwable[] error = new Throwable[1];

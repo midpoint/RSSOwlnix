@@ -445,6 +445,18 @@ public class DefaultPreferences {
   /** Global: AI Translation Request Timeout in Seconds */
   public static final String AI_TRANSLATE_TIMEOUT = Preference.AI_TRANSLATE_TIMEOUT.id();
 
+  /** Global: Engine used to translate articles */
+  public static final String AI_TRANSLATE_ENGINE = Preference.AI_TRANSLATE_ENGINE.id();
+
+  /** Global: DeepLX compatible translation service URL */
+  public static final String AI_TRANSLATE_DEEPLX_URL = Preference.AI_TRANSLATE_DEEPLX_URL.id();
+
+  /** Global: DeepLX compatible translation service API key */
+  public static final String AI_TRANSLATE_DEEPLX_KEY = Preference.AI_TRANSLATE_DEEPLX_KEY.id();
+
+  /** Global: How AI Translations are displayed */
+  public static final String AI_TRANSLATE_DISPLAY = Preference.AI_TRANSLATE_DISPLAY.id();
+
   /**
    * Eclipse Preferences Follow
    */

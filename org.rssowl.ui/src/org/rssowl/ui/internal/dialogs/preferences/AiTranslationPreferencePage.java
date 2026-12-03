@@ -36,9 +36,11 @@ import org.eclipse.swt.events.ModifyListener;
 import org.eclipse.swt.events.SelectionAdapter;
 import org.eclipse.swt.events.SelectionEvent;
 import org.eclipse.swt.layout.GridData;
+import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
+import org.eclipse.swt.widgets.Group;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Spinner;
 import org.eclipse.swt.widgets.Text;
@@ -49,7 +51,6 @@ import org.rssowl.core.internal.persist.pref.DefaultPreferences;
 import org.rssowl.core.persist.pref.IPreferenceScope;
 import org.rssowl.core.util.StringUtils;
 import org.rssowl.ui.internal.OwlUI;
-import org.rssowl.ui.internal.ai.AiSummaryService;
 import org.rssowl.ui.internal.ai.AiSummaryService.AiSummaryException;
 import org.rssowl.ui.internal.ai.AiTranslationService;
 import org.rssowl.ui.internal.ai.AiTranslationService.Config;
@@ -60,8 +61,8 @@ import java.net.URI;
 import java.net.URISyntaxException;
 
 /**
- * A {@link PreferencePage} to configure the AI service used to translate news
- * articles.
+ * A {@link PreferencePage} to configure the service used to translate news
+ * articles and how the translation is displayed.
  *
  * @author RSSOwl Development Team
  */
@@ -71,13 +72,20 @@ public class AiTranslationPreferencePage extends PreferencePage implements IWork
   public static final String ID = "org.rssowl.ui.AiTranslationPreferences"; //$NON-NLS-1$
 
   private Button fEnabled;
+  private Button fEngineAi;
+  private Button fEngineDeepLX;
   private Text fLanguage;
+  private Button fDisplayBelow;
+  private Button fDisplayOnly;
   private Button fUseSummaryApi;
   private Text fBaseUrl;
   private Text fApiKey;
   private Text fModel;
-  private Spinner fTimeout;
   private Composite fCustomApiContainer;
+  private Text fDeepLXUrl;
+  private Text fDeepLXKey;
+  private Composite fDeepLXContainer;
+  private Spinner fTimeout;
   private Button fTestButton;
 
   /** Leave for reflection */
@@ -116,6 +124,12 @@ public class AiTranslationPreferencePage extends PreferencePage implements IWork
     fLanguage = createText(container, Messages.AiTranslationPreferencePage_LANGUAGE);
     fLanguage.setMessage(Messages.AiTranslationPreferencePage_LANGUAGE_HINT);
 
+    /* Engine */
+    Group engineGroup = createGroup(container, Messages.AiTranslationPreferencePage_ENGINE_GROUP, 2);
+    fEngineAi = createRadio(engineGroup, Messages.AiTranslationPreferencePage_ENGINE_AI);
+    fEngineDeepLX = createRadio(engineGroup, Messages.AiTranslationPreferencePage_ENGINE_DEEPLX);
+
+    /* AI settings */
     fUseSummaryApi = new Button(container, SWT.CHECK);
     fUseSummaryApi.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false, 2, 1));
     fUseSummaryApi.setText(Messages.AiTranslationPreferencePage_USE_SUMMARY_API);
@@ -128,7 +142,23 @@ public class AiTranslationPreferencePage extends PreferencePage implements IWork
     fApiKey = createText(fCustomApiContainer, Messages.AiTranslationPreferencePage_API_KEY);
     fApiKey.setEchoChar('*');
     fModel = createText(fCustomApiContainer, Messages.AiTranslationPreferencePage_MODEL);
+
+    /* DeepLX settings */
+    fDeepLXContainer = new Composite(container, SWT.NONE);
+    fDeepLXContainer.setLayout(LayoutUtils.createGridLayout(2, 0, 0));
+    fDeepLXContainer.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, false, 2, 1));
+
+    fDeepLXUrl = createText(fDeepLXContainer, Messages.AiTranslationPreferencePage_DEEPLX_URL);
+    fDeepLXUrl.setMessage(Messages.AiTranslationPreferencePage_DEEPLX_URL_HINT);
+    fDeepLXKey = createText(fDeepLXContainer, Messages.AiTranslationPreferencePage_DEEPLX_KEY);
+    fDeepLXKey.setEchoChar('*');
+
     fTimeout = createSpinner(container, Messages.AiTranslationPreferencePage_TIMEOUT, 5, 600, 5);
+
+    /* Display */
+    Group displayGroup = createGroup(container, Messages.AiTranslationPreferencePage_DISPLAY_GROUP, 2);
+    fDisplayBelow = createRadio(displayGroup, Messages.AiTranslationPreferencePage_DISPLAY_BELOW);
+    fDisplayOnly = createRadio(displayGroup, Messages.AiTranslationPreferencePage_DISPLAY_ONLY);
 
     fTestButton = new Button(container, SWT.PUSH);
     GridData testData = new GridData(SWT.BEGINNING, SWT.CENTER, false, false, 2, 1);
@@ -141,13 +171,17 @@ public class AiTranslationPreferencePage extends PreferencePage implements IWork
       }
     });
 
-    fUseSummaryApi.addSelectionListener(new SelectionAdapter() {
+    SelectionAdapter enablementListener = new SelectionAdapter() {
       @Override
       public void widgetSelected(SelectionEvent e) {
-        updateCustomApiEnablement();
+        updateEnablement();
         validate();
       }
-    });
+    };
+    fUseSummaryApi.addSelectionListener(enablementListener);
+    fEngineAi.addSelectionListener(enablementListener);
+    fEngineDeepLX.addSelectionListener(enablementListener);
+    fEnabled.addSelectionListener(enablementListener);
 
     ModifyListener modifyListener = new ModifyListener() {
       @Override
@@ -158,20 +192,30 @@ public class AiTranslationPreferencePage extends PreferencePage implements IWork
     fLanguage.addModifyListener(modifyListener);
     fBaseUrl.addModifyListener(modifyListener);
     fModel.addModifyListener(modifyListener);
-    fEnabled.addSelectionListener(new SelectionAdapter() {
-      @Override
-      public void widgetSelected(SelectionEvent e) {
-        validate();
-      }
-    });
+    fDeepLXUrl.addModifyListener(modifyListener);
 
     load();
-    updateCustomApiEnablement();
+    updateEnablement();
 
     applyDialogFont(container);
     validate();
 
     return container;
+  }
+
+  private Group createGroup(Composite parent, String labelText, int columns) {
+    Group group = new Group(parent, SWT.NONE);
+    group.setText(labelText);
+    group.setLayout(new GridLayout(columns, false));
+    group.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
+    return group;
+  }
+
+  private Button createRadio(Composite parent, String labelText) {
+    Button button = new Button(parent, SWT.RADIO);
+    button.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
+    button.setText(labelText);
+    return button;
   }
 
   private Text createText(Composite parent, String labelText) {
@@ -198,10 +242,26 @@ public class AiTranslationPreferencePage extends PreferencePage implements IWork
     return spinner;
   }
 
-  private void updateCustomApiEnablement() {
-    boolean enabled = !fUseSummaryApi.getSelection();
-    if (fCustomApiContainer != null && !fCustomApiContainer.isDisposed()) {
-      for (Control child : fCustomApiContainer.getChildren())
+  private boolean isDeepLX() {
+    return fEngineDeepLX.getSelection();
+  }
+
+  private void updateEnablement() {
+    boolean deepLX = isDeepLX();
+    setChildEnablement(fDeepLXContainer, deepLX && fEnabled.getSelection());
+    setChildEnablement(fCustomApiContainer, !deepLX && !fUseSummaryApi.getSelection() && fEnabled.getSelection());
+    fUseSummaryApi.setEnabled(!deepLX && fEnabled.getSelection());
+    fEngineAi.setEnabled(fEnabled.getSelection());
+    fEngineDeepLX.setEnabled(fEnabled.getSelection());
+    fLanguage.setEnabled(fEnabled.getSelection());
+    fDisplayBelow.setEnabled(fEnabled.getSelection());
+    fDisplayOnly.setEnabled(fEnabled.getSelection());
+    fTimeout.setEnabled(fEnabled.getSelection());
+  }
+
+  private static void setChildEnablement(Composite container, boolean enabled) {
+    if (container != null && !container.isDisposed()) {
+      for (Control child : container.getChildren())
         child.setEnabled(enabled);
     }
   }
@@ -211,11 +271,24 @@ public class AiTranslationPreferencePage extends PreferencePage implements IWork
 
     fEnabled.setSelection(preferences.getBoolean(DefaultPreferences.AI_TRANSLATE_ENABLED));
     fLanguage.setText(value(preferences.getString(DefaultPreferences.AI_TRANSLATE_LANGUAGE)));
+
+    if (preferences.getInteger(DefaultPreferences.AI_TRANSLATE_ENGINE) == AiTranslationService.ENGINE_DEEPLX)
+      fEngineDeepLX.setSelection(true);
+    else
+      fEngineAi.setSelection(true);
+
     fUseSummaryApi.setSelection(preferences.getBoolean(DefaultPreferences.AI_TRANSLATE_USE_SUMMARY_API));
     fBaseUrl.setText(value(preferences.getString(DefaultPreferences.AI_TRANSLATE_BASE_URL)));
     fApiKey.setText(value(preferences.getString(DefaultPreferences.AI_TRANSLATE_API_KEY)));
     fModel.setText(value(preferences.getString(DefaultPreferences.AI_TRANSLATE_MODEL)));
+    fDeepLXUrl.setText(value(preferences.getString(DefaultPreferences.AI_TRANSLATE_DEEPLX_URL)));
+    fDeepLXKey.setText(value(preferences.getString(DefaultPreferences.AI_TRANSLATE_DEEPLX_KEY)));
     fTimeout.setSelection(preferences.getInteger(DefaultPreferences.AI_TRANSLATE_TIMEOUT));
+
+    if (preferences.getInteger(DefaultPreferences.AI_TRANSLATE_DISPLAY) == AiTranslationService.DISPLAY_TRANSLATION_ONLY)
+      fDisplayOnly.setSelection(true);
+    else
+      fDisplayBelow.setSelection(true);
   }
 
   private static String value(String value) {
@@ -231,7 +304,12 @@ public class AiTranslationPreferencePage extends PreferencePage implements IWork
       return false;
     }
 
-    if (!fUseSummaryApi.getSelection()) {
+    if (isDeepLX()) {
+      if (!isValidUrl(fDeepLXUrl.getText())) {
+        setErrorMessage(Messages.AiSummaryPreferencePage_INVALID_URL);
+        return false;
+      }
+    } else if (!fUseSummaryApi.getSelection()) {
       if (!isValidUrl(fBaseUrl.getText())) {
         setErrorMessage(Messages.AiSummaryPreferencePage_INVALID_URL);
         return false;
@@ -296,13 +374,26 @@ public class AiTranslationPreferencePage extends PreferencePage implements IWork
 
     fEnabled.setSelection(defaultScope.getBoolean(DefaultPreferences.AI_TRANSLATE_ENABLED));
     fLanguage.setText(value(defaultScope.getString(DefaultPreferences.AI_TRANSLATE_LANGUAGE)));
+
+    if (defaultScope.getInteger(DefaultPreferences.AI_TRANSLATE_ENGINE) == AiTranslationService.ENGINE_DEEPLX)
+      fEngineDeepLX.setSelection(true);
+    else
+      fEngineAi.setSelection(true);
+
     fUseSummaryApi.setSelection(defaultScope.getBoolean(DefaultPreferences.AI_TRANSLATE_USE_SUMMARY_API));
     fBaseUrl.setText(value(defaultScope.getString(DefaultPreferences.AI_TRANSLATE_BASE_URL)));
     fApiKey.setText(value(defaultScope.getString(DefaultPreferences.AI_TRANSLATE_API_KEY)));
     fModel.setText(value(defaultScope.getString(DefaultPreferences.AI_TRANSLATE_MODEL)));
+    fDeepLXUrl.setText(value(defaultScope.getString(DefaultPreferences.AI_TRANSLATE_DEEPLX_URL)));
+    fDeepLXKey.setText(value(defaultScope.getString(DefaultPreferences.AI_TRANSLATE_DEEPLX_KEY)));
     fTimeout.setSelection(defaultScope.getInteger(DefaultPreferences.AI_TRANSLATE_TIMEOUT));
 
-    updateCustomApiEnablement();
+    if (defaultScope.getInteger(DefaultPreferences.AI_TRANSLATE_DISPLAY) == AiTranslationService.DISPLAY_TRANSLATION_ONLY)
+      fDisplayOnly.setSelection(true);
+    else
+      fDisplayBelow.setSelection(true);
+
+    updateEnablement();
     validate();
     super.performDefaults();
   }
@@ -312,11 +403,16 @@ public class AiTranslationPreferencePage extends PreferencePage implements IWork
 
     preferences.putBoolean(DefaultPreferences.AI_TRANSLATE_ENABLED, fEnabled.getSelection());
     preferences.putString(DefaultPreferences.AI_TRANSLATE_LANGUAGE, fLanguage.getText().trim());
+    preferences.putInteger(DefaultPreferences.AI_TRANSLATE_ENGINE, isDeepLX() ? AiTranslationService.ENGINE_DEEPLX : AiTranslationService.ENGINE_AI);
     preferences.putBoolean(DefaultPreferences.AI_TRANSLATE_USE_SUMMARY_API, fUseSummaryApi.getSelection());
     preferences.putString(DefaultPreferences.AI_TRANSLATE_BASE_URL, fBaseUrl.getText().trim());
     preferences.putString(DefaultPreferences.AI_TRANSLATE_API_KEY, fApiKey.getText().trim());
     preferences.putString(DefaultPreferences.AI_TRANSLATE_MODEL, fModel.getText().trim());
+    preferences.putString(DefaultPreferences.AI_TRANSLATE_DEEPLX_URL, fDeepLXUrl.getText().trim());
+    preferences.putString(DefaultPreferences.AI_TRANSLATE_DEEPLX_KEY, fDeepLXKey.getText().trim());
     preferences.putInteger(DefaultPreferences.AI_TRANSLATE_TIMEOUT, fTimeout.getSelection());
+    preferences.putInteger(DefaultPreferences.AI_TRANSLATE_DISPLAY,
+        fDisplayOnly.getSelection() ? AiTranslationService.DISPLAY_TRANSLATION_ONLY : AiTranslationService.DISPLAY_BELOW_ORIGINAL);
   }
 
   private void testConnection() {
@@ -326,7 +422,6 @@ public class AiTranslationPreferencePage extends PreferencePage implements IWork
     }
 
     final Config translationConfig = createConfig();
-    final AiSummaryService.Config aiConfig = AiTranslationService.toAiConfig(translationConfig);
     final Throwable[] error = new Throwable[1];
 
     ProgressMonitorDialog dialog = new ProgressMonitorDialog(getShell());
@@ -336,7 +431,7 @@ public class AiTranslationPreferencePage extends PreferencePage implements IWork
         public void run(IProgressMonitor monitor) {
           monitor.beginTask(Messages.AiTranslationPreferencePage_TESTING, IProgressMonitor.UNKNOWN);
           try {
-            AiSummaryService.test(aiConfig, monitor);
+            AiTranslationService.test(translationConfig, monitor);
           } catch (AiSummaryException e) {
             error[0] = e;
           } catch (RuntimeException e) {
@@ -361,10 +456,11 @@ public class AiTranslationPreferencePage extends PreferencePage implements IWork
   private Config createConfig() {
     Config config = new Config();
     config.enabled = true;
+    config.engine = isDeepLX() ? AiTranslationService.ENGINE_DEEPLX : AiTranslationService.ENGINE_AI;
     config.language = fLanguage.getText().trim();
     config.useSummaryApi = fUseSummaryApi.getSelection();
-    config.baseUrl = fBaseUrl.getText().trim();
-    config.apiKey = fApiKey.getText().trim();
+    config.baseUrl = isDeepLX() ? fDeepLXUrl.getText().trim() : fBaseUrl.getText().trim();
+    config.apiKey = isDeepLX() ? fDeepLXKey.getText().trim() : fApiKey.getText().trim();
     config.model = fModel.getText().trim();
     config.timeoutSeconds = fTimeout.getSelection();
     return config;

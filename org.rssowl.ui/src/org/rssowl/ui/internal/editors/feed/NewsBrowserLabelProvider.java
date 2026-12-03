@@ -617,6 +617,10 @@ public class NewsBrowserLabelProvider extends LabelProvider {
     writer.write("div.aiTranslationTitle { font-weight: bold; color: #3d7a55; margin-bottom: 6px; }\n"); //$NON-NLS-1$
     writer.write("div.aiTranslationBody p { margin: 0 0 0.6em 0 !important; padding: 0 !important; line-height: 1.6; }\n"); //$NON-NLS-1$
     writer.write("div.aiTranslationBody ul, div.aiTranslationBody ol { margin: 0.2em 0 0 0; padding-left: 1.4em; }\n"); //$NON-NLS-1$
+    writer.write("div.aiOriginalParagraph { margin: 0 0 4px 0; padding: 0; }\n"); //$NON-NLS-1$
+    writer.write("div.aiOriginalParagraph p { margin: 0 0 0.6em 0 !important; padding: 0 !important; }\n"); //$NON-NLS-1$
+    writer.write("div.aiTranslatedParagraph { margin: 0 0 14px 0; padding: 2px 0 2px 10px; border-left: 3px solid #4a9d6a; color: #2f5d42; }\n"); //$NON-NLS-1$
+    writer.write("div.aiTranslatedParagraph p { margin: 0 0 0.6em 0 !important; padding: 0 !important; line-height: 1.6; }\n"); //$NON-NLS-1$
     writer.write("div.aiTranslationBody li { margin: 0 0 0.35em 0; line-height: 1.55; }\n"); //$NON-NLS-1$
     writer.write("div.aiTranslationActions { margin-top: 8px; font-size: 0.85em; }\n"); //$NON-NLS-1$
     writer.write("a.aiTranslationAction { color: #3d7a55; margin-right: 2px; }\n"); //$NON-NLS-1$
@@ -1173,13 +1177,20 @@ public class NewsBrowserLabelProvider extends LabelProvider {
           /* AI generated summary, if available */
           fillAiSummary(builder, news, withInternalLinks);
 
-          /* Cached translation, if available */
-          fillAiTranslation(builder, news, withInternalLinks);
-
           /* Podcast media enclosures (playable inline) */
           builder.append(renderMediaEnclosures(news));
 
-          if (description != null && description.length() > 0 && !description.equals(news.getTitle()))
+          String translation = AiTranslationService.getConfig().enabled ? AiTranslationService.getCachedTranslation(news) : null;
+          boolean hasContent = description != null && description.length() > 0 && !description.equals(news.getTitle());
+
+          /* Translation per paragraph, below the original or as the only content */
+          if (translation != null) {
+            builder.append(AiTranslationFormatter.render(hasContent ? description : null, translation, news.getId(), withInternalLinks,
+                AiTranslationService.getDisplayMode() == AiTranslationService.DISPLAY_TRANSLATION_ONLY));
+          }
+
+          /* Original content */
+          else if (hasContent)
             builder.append(description);
 
           /* Content is not provided */
@@ -1596,15 +1607,6 @@ public class NewsBrowserLabelProvider extends LabelProvider {
       else
         span(builder, StringUtils.htmlEscape(label.getName()), null, label.getColor());
     }
-  }
-
-  private void fillAiTranslation(StringBuilder builder, INews news, boolean withInternalLinks) {
-    if (!AiTranslationService.getConfig().enabled)
-      return;
-
-    String translation = AiTranslationService.getCachedTranslation(news);
-    if (translation != null)
-      builder.append(AiTranslationFormatter.toHtml(translation, news.getId(), withInternalLinks));
   }
 
   private void fillAiSummary(StringBuilder builder, INews news, boolean withInternalLinks) {

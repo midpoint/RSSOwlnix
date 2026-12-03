@@ -43,7 +43,6 @@ public class Messages extends NLS {
   public static String AiTranslationFormatter_COPY;
   public static String AiTranslationFormatter_REGENERATE;
   public static String AiTranslationFormatter_TITLE;
-  public static String AiTranslationFormatter_VIEW_ORIGINAL;
 
   private Messages() {}
 
