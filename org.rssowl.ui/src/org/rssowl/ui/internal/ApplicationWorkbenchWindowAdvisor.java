@@ -108,6 +108,9 @@ public class ApplicationWorkbenchWindowAdvisor extends WorkbenchWindowAdvisor {
   private boolean fTrayTeasing;
   private boolean fTrayEnabled;
   private boolean fMinimizedToTray;
+
+  /* Whether the shell was maximized when it was hidden in the tray */
+  private boolean fMaximizedInTray;
   private ApplicationActionBarAdvisor fActionBarAdvisor;
   private LocalResourceManager fResources;
   private IPreferenceScope fPreferences;
@@ -624,6 +627,7 @@ public class ApplicationWorkbenchWindowAdvisor extends WorkbenchWindowAdvisor {
      */
     fBlockIconifyEvent = true;
     try {
+      fMaximizedInTray = shell.getMaximized();
       shell.setVisible(false);
     } finally {
       fBlockIconifyEvent = false;
@@ -637,8 +641,12 @@ public class ApplicationWorkbenchWindowAdvisor extends WorkbenchWindowAdvisor {
    */
   public void restoreFromTray(Shell shell) {
 
-    /* Mac: Un-Minimize if minimized */
-    if (Application.IS_MAC && shell.getMinimized())
+    /*
+     * Un-Minimize before showing the shell. Showing an iconified shell leaves
+     * it in a state where the window buttons (maximize/restore) no longer
+     * match the real window state.
+     */
+    if (shell.getMinimized())
       shell.setMinimized(false);
 
     /* Restore Shell */
@@ -648,9 +656,18 @@ public class ApplicationWorkbenchWindowAdvisor extends WorkbenchWindowAdvisor {
     else
       shell.setActive();
 
-    /* Non Mac: Un-Minimize if minimized */
-    if (!Application.IS_MAC && shell.getMinimized())
+    /* Some platforms only accept the un-minimize once the shell is shown */
+    if (shell.getMinimized())
       shell.setMinimized(false);
+
+    /*
+     * Re-apply the maximized state: GTK forgets it when the maximized shell is
+     * hidden, leaving the maximize button without effect until the window is
+     * restored once.
+     */
+    if (fMaximizedInTray && !shell.getMaximized())
+      shell.setMaximized(true);
+    fMaximizedInTray = false;
 
     if (Application.IS_WINDOWS)
       fTrayItem.setVisible(false);
@@ -658,6 +675,57 @@ public class ApplicationWorkbenchWindowAdvisor extends WorkbenchWindowAdvisor {
     fMinimizedToTray = false;
 
     clearTease(false);
+
+    /*
+     * The CoolBar is sometimes not displayed after the window was hidden
+     * while minimized and gets restored: it is kept in the hidden trim but
+     * the shell never re-layouts the trim, so the toolbar only reappears on
+     * the next resize. Re-apply the visibility and force a layout instead.
+     */
+    restoreTrim(shell);
+  }
+
+  /*
+   * Re-applies the CoolBar visibility. Hiding the window while it is iconified
+   * can leave the CoolBar hidden in the trim without the shell being layouted
+   * again, so the toolbar only shows up on the next resize. Toggling the
+   * CoolBar forces the trim to be updated and the shell to be layouted.
+   */
+  private void restoreTrim(final Shell shell) {
+    Display display = shell.getDisplay();
+    if (display == null || display.isDisposed())
+      return;
+
+    Runnable runnable = new Runnable() {
+      @Override
+      public void run() {
+        if (shell.isDisposed())
+          return;
+
+        /* Only re-apply the CoolBar when it is expected to be visible */
+        if (Owl.getPreferenceService().getGlobalScope().getBoolean(DefaultPreferences.SHOW_TOOLBAR))
+          if (!toggleCoolBarVisibility(false, true))
+            setToolBarVisible(true, false);
+
+        shell.layout(true, true);
+      }
+    };
+
+    /* Let the shell finish restoring first, then fix the trim */
+    display.asyncExec(runnable);
+  }
+
+  /* Calls into the workbench window to toggle the CoolBar and update the trim */
+  private boolean toggleCoolBarVisibility(boolean first, boolean second) {
+    try {
+      Object window = getWindowConfigurer().getWindow();
+      Method method = window.getClass().getMethod("setCoolBarVisible", boolean.class); //$NON-NLS-1$
+      method.invoke(window, first);
+      method.invoke(window, second);
+      return true;
+    } catch (Exception e) {
+      return false;
+    }
   }
 
   private void clearTease(boolean clearTray) {
