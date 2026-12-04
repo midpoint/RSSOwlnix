@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.19
+- Stop article content from opening windows and external links
+
 # 3.0.18
 - Persist news text size, enlarge images in overlay, close minimized explorer
 
