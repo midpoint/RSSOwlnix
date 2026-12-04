@@ -457,6 +457,9 @@ public class DefaultPreferences {
   /** Global: How AI Translations are displayed */
   public static final String AI_TRANSLATE_DISPLAY = Preference.AI_TRANSLATE_DISPLAY.id();
 
+  /** Global: Height of the font used to display the news text */
+  public static final String NEWS_TEXT_FONT_SIZE = Preference.NEWS_TEXT_FONT_SIZE.id();
+
   /**
    * Eclipse Preferences Follow
    */

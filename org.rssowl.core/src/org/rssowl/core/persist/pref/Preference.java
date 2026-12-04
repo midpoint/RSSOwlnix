@@ -453,6 +453,9 @@ public enum Preference {
   /** Global: How AI Translations are displayed */
   AI_TRANSLATE_DISPLAY("org.rssowl.pref.AiTranslateDisplay", IPreferenceType.INTEGER), //$NON-NLS-1$
 
+  /** Global: Height of the font used to display the news text */
+  NEWS_TEXT_FONT_SIZE("org.rssowl.pref.NewsTextFontSize", IPreferenceType.INTEGER), //$NON-NLS-1$
+
   /******************************
    * Eclipse Preferences Follow *
    ******************************/

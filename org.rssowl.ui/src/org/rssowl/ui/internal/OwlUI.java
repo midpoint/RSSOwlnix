@@ -52,6 +52,13 @@ import org.eclipse.jface.resource.LocalResourceManager;
 import org.eclipse.jface.resource.ResourceManager;
 import org.eclipse.jface.util.OpenStrategy;
 import org.eclipse.jface.viewers.ISelection;
+import org.eclipse.e4.ui.model.application.ui.MUIElement;
+import org.eclipse.e4.ui.model.application.ui.basic.MPart;
+import org.eclipse.e4.ui.model.application.ui.basic.MTrimBar;
+import org.eclipse.e4.ui.model.application.ui.basic.MTrimmedWindow;
+import org.eclipse.e4.ui.model.application.ui.basic.MWindow;
+import org.eclipse.e4.ui.model.application.ui.menu.MToolControl;
+import org.eclipse.e4.ui.workbench.modeling.EPartService;
 import org.eclipse.jface.viewers.ISelectionProvider;
 import org.eclipse.jface.viewers.IStructuredSelection;
 import org.eclipse.jface.viewers.StructuredSelection;
@@ -158,6 +165,7 @@ import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Method;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.text.DateFormat;
@@ -360,6 +368,14 @@ public class OwlUI {
 
   /* Default News Text Font Height */
   private static final int DEFAULT_NEWS_TEXT_FONT_HEIGHT = 10;
+
+  /* Minimum and Maximum News Text Font Height */
+  private static final int MIN_NEWS_TEXT_FONT_HEIGHT = 5;
+  private static final int MAX_NEWS_TEXT_FONT_HEIGHT = 72;
+
+  /* Tags of a minimized Stack in the Window Trim */
+  private static final String TRIM_STACK_TAG = "TrimStack"; //$NON-NLS-1$
+  private static final String MINIMIZED_AND_SHOWING_TAG = "MinimizedAndShowing"; //$NON-NLS-1$
 
   /* System Properties for Date Format */
   private static final String SHORT_DATE_FORMAT_PROPERTY = "shortDateFormat"; //$NON-NLS-1$
@@ -2537,37 +2553,150 @@ public class OwlUI {
   }
 
   /**
+   * @return the height of the font used to display the news text.
+   */
+  public static int getNewsTextFontHeight() {
+    ITheme theme = PlatformUI.getWorkbench().getThemeManager().getCurrentTheme();
+    FontData[] fontDatas = theme.getFontRegistry().getFontData(NEWS_TEXT_FONT_ID);
+    if (fontDatas.length > 0)
+      return fontDatas[0].getHeight();
+
+    return DEFAULT_NEWS_TEXT_FONT_HEIGHT;
+  }
+
+  /**
    * @param zoomIn
    * @param reset
    */
-  @SuppressWarnings("restriction")
   public static void zoomNewsText(boolean zoomIn, boolean reset) {
+    if (reset)
+      setNewsTextFontHeight(DEFAULT_NEWS_TEXT_FONT_HEIGHT);
+    else
+      setNewsTextFontHeight(getNewsTextFontHeight() + (zoomIn ? 1 : -1));
+  }
+
+  /**
+   * @param steps the number of steps to zoom in (positive) or out (negative).
+   */
+  public static void zoomNewsTextBy(int steps) {
+    if (steps != 0)
+      setNewsTextFontHeight(getNewsTextFontHeight() + steps);
+  }
+
+  /**
+   * Sets the height of the font used to display the news text, updates all
+   * open article views and stores the height so that it is restored on the
+   * next start.
+   *
+   * @param height the height of the font in points.
+   */
+  @SuppressWarnings("restriction")
+  public static void setNewsTextFontHeight(int height) {
+    int newHeight = Math.max(MIN_NEWS_TEXT_FONT_HEIGHT, Math.min(MAX_NEWS_TEXT_FONT_HEIGHT, height));
 
     /* Retrieve Font */
     ITheme theme = PlatformUI.getWorkbench().getThemeManager().getCurrentTheme();
     FontRegistry registry = theme.getFontRegistry();
     FontData[] oldFontDatas = registry.getFontData(NEWS_TEXT_FONT_ID);
     FontData[] newFontDatas = new FontData[oldFontDatas.length];
+    boolean changed = false;
 
     /* Set Height */
     for (int i = 0; i < oldFontDatas.length; i++) {
       FontData oldFontData = oldFontDatas[i];
-      int oldHeight = oldFontData.getHeight();
-
-      if (reset)
-        newFontDatas[i] = new FontData(oldFontData.getName(), DEFAULT_NEWS_TEXT_FONT_HEIGHT, oldFontData.getStyle());
-      else
-        newFontDatas[i] = new FontData(oldFontData.getName(), zoomIn ? oldHeight + 1 : Math.max(oldHeight - 1, 0), oldFontData.getStyle());
+      newFontDatas[i] = new FontData(oldFontData.getName(), newHeight, oldFontData.getStyle());
+      if (oldFontData.getHeight() != newHeight)
+        changed = true;
     }
 
-    registry.put(NEWS_TEXT_FONT_ID, newFontDatas);
+    if (changed)
+      registry.put(NEWS_TEXT_FONT_ID, newFontDatas);
 
-    /* Store in Preferences */
+    /* Store in the Preferences of Eclipse to keep the Fonts page in sync */
     String key = org.eclipse.ui.internal.themes.ThemeElementHelper.createPreferenceKey(theme, NEWS_TEXT_FONT_ID);
     String fdString = PreferenceConverter.getStoredRepresentation(newFontDatas);
     String storeString = org.eclipse.ui.internal.util.PrefUtil.getInternalPreferenceStore().getString(key);
     if (!fdString.equals(storeString))
       org.eclipse.ui.internal.util.PrefUtil.getInternalPreferenceStore().setValue(key, fdString);
+
+    /* Store in the Preferences of RSSOwl to restore the size on startup */
+    IPreferenceScope preferences = Owl.getPreferenceService().getGlobalScope();
+    if (!preferences.hasKey(DefaultPreferences.NEWS_TEXT_FONT_SIZE) || preferences.getInteger(DefaultPreferences.NEWS_TEXT_FONT_SIZE) != newHeight)
+      preferences.putInteger(DefaultPreferences.NEWS_TEXT_FONT_SIZE, newHeight);
+  }
+
+  /**
+   * Collapses the bookmark explorer again if it is minimized and currently
+   * shown from the window trim. This is called when the user interacts with
+   * an article, so that the explorer disappears after a folder was selected.
+   */
+  public static void hideMinimizedBookMarkExplorer() {
+    IWorkbenchWindow window = PlatformUI.getWorkbench().getActiveWorkbenchWindow();
+    if (window == null)
+      return;
+
+    IWorkbenchPage page = window.getActivePage();
+    if (page == null)
+      return;
+
+    IViewReference viewRef = page.findViewReference(BookMarkExplorer.VIEW_ID);
+    if (viewRef == null)
+      return;
+
+    int partState;
+    try {
+      partState = page.getPartState(viewRef);
+    } catch (RuntimeException e) {
+      return;
+    }
+
+    if (partState != IWorkbenchPage.STATE_MINIMIZED)
+      return;
+
+    IViewPart explorer = viewRef.getView(false);
+    if (explorer == null || explorer.getViewSite() == null)
+      return;
+
+    EPartService partService = explorer.getViewSite().getService(EPartService.class);
+    MWindow modelWindow = explorer.getViewSite().getService(MWindow.class);
+    if (partService == null || !(modelWindow instanceof MTrimmedWindow))
+      return;
+
+    MPart explorerPart = partService.findPart(BookMarkExplorer.VIEW_ID);
+    if (explorerPart == null)
+      return;
+
+    for (MTrimBar trimBar : ((MTrimmedWindow) modelWindow).getTrimBars()) {
+      for (MUIElement element : trimBar.getChildren()) {
+        if (!(element instanceof MToolControl) || !element.getTags().contains(TRIM_STACK_TAG))
+          continue;
+
+        Object trimStack = ((MToolControl) element).getObject();
+        if (trimStack == null)
+          continue;
+
+        try {
+          Method getMinimizedElement = trimStack.getClass().getMethod("getMinimizedElement"); //$NON-NLS-1$
+          Object minimized = getMinimizedElement.invoke(trimStack);
+          if (!(minimized instanceof MUIElement) || !containsElement((MUIElement) minimized, explorerPart) || !element.getTags().contains(MINIMIZED_AND_SHOWING_TAG))
+            continue;
+
+          trimStack.getClass().getMethod("showStack", boolean.class).invoke(trimStack, Boolean.FALSE); //$NON-NLS-1$
+          return;
+        } catch (Exception e) {
+          /* Ignore, the trim stack is internal API */
+        }
+      }
+    }
+  }
+
+  private static boolean containsElement(MUIElement container, MUIElement element) {
+    for (MUIElement candidate = element; candidate != null; candidate = candidate.getParent()) {
+      if (candidate == container)
+        return true;
+    }
+
+    return false;
   }
 
   /**

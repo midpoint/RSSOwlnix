@@ -213,6 +213,9 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
   /* Maximum size of an article page fetched for local extraction */
   private static final int MAX_ARTICLE_HTML_BYTES = 5 * 1024 * 1024;
 
+  /* Delay to accumulate zoom gestures from the browser */
+  private static final int ZOOM_DEBOUNCE_MILLIS = 180;
+
   /* Matches timestamps that some feeds provide as the only content */
   private static final Pattern DATE_TIME_PATTERN = Pattern.compile(
       "\\d{4}[-/.]\\d{1,2}[-/.]\\d{1,2}(?:[ T]+\\d{1,2}:\\d{2}(?::\\d{2})?)?" //$NON-NLS-1$
@@ -244,6 +247,9 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
   private final Set<Long> fMarkedUnreadByUserCache = Collections.synchronizedSet(new HashSet<Long>());
   private final Set<Long> fAutoTransformedNews = Collections.synchronizedSet(new HashSet<Long>());
   private BrowserFunction fKeyFunction;
+  private BrowserFunction fZoomFunction;
+  private int fPendingZoomSteps;
+  private boolean fZoomScheduled;
 
   /* This viewer's sorter. <code>null</code> means there is no sorter. */
   private ViewerComparator fSorter;
@@ -446,6 +452,23 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
       fKeyFunction = null;
     }
 
+    /* Zoom gestures of the browser are forwarded to the workbench */
+    try {
+      fZoomFunction = new BrowserFunction(fBrowser.getControl(), "rssowlZoom") { //$NON-NLS-1$
+        @Override
+        public Object function(Object[] arguments) {
+          int steps = 0;
+          if (arguments != null && arguments.length > 0 && arguments[0] instanceof Number)
+            steps = ((Number) arguments[0]).intValue();
+
+          zoomNewsTextFromBrowser(steps);
+          return null;
+        }
+      };
+    } catch (RuntimeException e) {
+      fZoomFunction = null;
+    }
+
     /* Automatically retrieve the full content for a single, empty news page */
     fBrowser.getControl().addProgressListener(new ProgressListener() {
       @Override
@@ -468,6 +491,8 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
     Listener listener = new Listener() {
       @Override
       public void handleEvent(Event event) {
+        if (event.type == SWT.MouseDown && event.button == 1)
+          OwlUI.hideMinimizedBookMarkExplorer();
         onUserInteraction();
       }
     };
@@ -551,9 +576,90 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
     js.append("    }"); //$NON-NLS-1$
     js.append("  } catch (err) {}"); //$NON-NLS-1$
     js.append("}, true);"); //$NON-NLS-1$
+    js.append("window.rssowlShowImage = function(src) {"); //$NON-NLS-1$
+    js.append("  var old = document.getElementById('rssowlImageOverlay');"); //$NON-NLS-1$
+    js.append("  if (old && old.parentNode) old.parentNode.removeChild(old);"); //$NON-NLS-1$
+    js.append("  var overlay = document.createElement('div');"); //$NON-NLS-1$
+    js.append("  overlay.id = 'rssowlImageOverlay';"); //$NON-NLS-1$
+    js.append("  overlay.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;cursor:zoom-out;';"); //$NON-NLS-1$
+    js.append("  var big = document.createElement('img');"); //$NON-NLS-1$
+    js.append("  big.src = src;"); //$NON-NLS-1$
+    js.append("  big.style.cssText = 'max-width:96%;max-height:96%;width:auto;height:auto;background:#fff;box-shadow:0 0 24px rgba(0,0,0,0.6);';"); //$NON-NLS-1$
+    js.append("  overlay.appendChild(big);"); //$NON-NLS-1$
+    js.append("  var closeOverlay = function() {"); //$NON-NLS-1$
+    js.append("    if (overlay.parentNode) overlay.parentNode.removeChild(overlay);"); //$NON-NLS-1$
+    js.append("    document.removeEventListener('keydown', onKeyDown, true);"); //$NON-NLS-1$
+    js.append("  };"); //$NON-NLS-1$
+    js.append("  var onKeyDown = function(ev) {"); //$NON-NLS-1$
+    js.append("    if (ev.key === 'Escape' || ev.keyCode === 27) {"); //$NON-NLS-1$
+    js.append("      closeOverlay();"); //$NON-NLS-1$
+    js.append("      ev.preventDefault();"); //$NON-NLS-1$
+    js.append("      if (ev.stopImmediatePropagation) ev.stopImmediatePropagation(); else ev.stopPropagation();"); //$NON-NLS-1$
+    js.append("    }"); //$NON-NLS-1$
+    js.append("  };"); //$NON-NLS-1$
+    js.append("  overlay.addEventListener('click', closeOverlay);"); //$NON-NLS-1$
+    js.append("  document.addEventListener('keydown', onKeyDown, true);"); //$NON-NLS-1$
+    js.append("  document.body.appendChild(overlay);"); //$NON-NLS-1$
+    js.append("};"); //$NON-NLS-1$
+    js.append("document.addEventListener('click', function(e) {"); //$NON-NLS-1$
+    js.append("  try {"); //$NON-NLS-1$
+    js.append("    if (!e || e.defaultPrevented || (typeof e.button === 'number' && e.button !== 0) || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;"); //$NON-NLS-1$
+    js.append("    var img = e.target;"); //$NON-NLS-1$
+    js.append("    if (!img || img.tagName !== 'IMG') return;"); //$NON-NLS-1$
+    js.append("    var node = img;"); //$NON-NLS-1$
+    js.append("    var inContent = false;"); //$NON-NLS-1$
+    js.append("    while (node && node !== document.body) {"); //$NON-NLS-1$
+    js.append("      if (node.tagName === 'A') {"); //$NON-NLS-1$
+    js.append("        var href = node.getAttribute('href') || '';"); //$NON-NLS-1$
+    js.append("        if (href.indexOf('rssowl:') === 0) return;"); //$NON-NLS-1$
+    js.append("      }"); //$NON-NLS-1$
+    js.append("      if (node.nodeType === 1 && node.classList && node.classList.contains('content')) {"); //$NON-NLS-1$
+    js.append("        inContent = true;"); //$NON-NLS-1$
+    js.append("        break;"); //$NON-NLS-1$
+    js.append("      }"); //$NON-NLS-1$
+    js.append("      node = node.parentNode;"); //$NON-NLS-1$
+    js.append("    }"); //$NON-NLS-1$
+    js.append("    if (!inContent) return;"); //$NON-NLS-1$
+    js.append("    var src = img.currentSrc || img.src || '';"); //$NON-NLS-1$
+    js.append("    if (!src || /^data:/i.test(src)) return;"); //$NON-NLS-1$
+    js.append("    e.preventDefault();"); //$NON-NLS-1$
+    js.append("    if (e.stopImmediatePropagation) e.stopImmediatePropagation(); else e.stopPropagation();"); //$NON-NLS-1$
+    js.append("    window.rssowlShowImage(src);"); //$NON-NLS-1$
+    js.append("  } catch (err) {}"); //$NON-NLS-1$
+    js.append("}, true);"); //$NON-NLS-1$
+    js.append("document.addEventListener('wheel', function(e) {"); //$NON-NLS-1$
+    js.append("  try {"); //$NON-NLS-1$
+    js.append("    if (!e || !e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !e.deltaY) return;"); //$NON-NLS-1$
+    js.append("    if (document.getElementById('rssowlImageOverlay')) return;"); //$NON-NLS-1$
+    js.append("    e.preventDefault();"); //$NON-NLS-1$
+    js.append("    e.stopPropagation();"); //$NON-NLS-1$
+    js.append("    if (typeof window.rssowlZoom === 'function') window.rssowlZoom(e.deltaY > 0 ? -1 : 1);"); //$NON-NLS-1$
+    js.append("  } catch (err) {}"); //$NON-NLS-1$
+    js.append("}, { passive: false });"); //$NON-NLS-1$
     js.append("}"); //$NON-NLS-1$
     js.append("if (window.rssowlFixImages) window.rssowlFixImages();"); //$NON-NLS-1$
     fBrowser.execute(js.toString(), "installBrowserEnhancements"); //$NON-NLS-1$
+  }
+
+  private void zoomNewsTextFromBrowser(int steps) {
+    if (steps == 0 || fBrowser.getControl().isDisposed())
+      return;
+
+    fPendingZoomSteps += steps;
+    if (fZoomScheduled)
+      return;
+
+    fZoomScheduled = true;
+    fBrowser.getControl().getDisplay().timerExec(ZOOM_DEBOUNCE_MILLIS, new Runnable() {
+      @Override
+      public void run() {
+        fZoomScheduled = false;
+        int pendingSteps = fPendingZoomSteps;
+        fPendingZoomSteps = 0;
+        if (pendingSteps != 0 && !fBrowser.getControl().isDisposed())
+          OwlUI.zoomNewsTextBy(pendingSteps);
+      }
+    });
   }
 
   private boolean handleBrowserKey(Object[] arguments) {
@@ -2350,6 +2456,8 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
     fServer.unregister(fId);
     if (fKeyFunction != null && !fKeyFunction.isDisposed())
       fKeyFunction.dispose();
+    if (fZoomFunction != null && !fZoomFunction.isDisposed())
+      fZoomFunction.dispose();
     fCurrentSelection = null;
     OwlUI.safeDispose(fNewsContextMenu);
     OwlUI.safeDispose(fAttachmentsContextMenu);

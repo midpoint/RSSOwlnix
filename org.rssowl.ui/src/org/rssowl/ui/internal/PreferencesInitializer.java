@@ -186,6 +186,7 @@ public class PreferencesInitializer implements IPreferencesInitializer {
     defaultScope.putBoolean(Preference.BM_LOAD_IMAGES.id(), true);
     defaultScope.putBoolean(Preference.ENABLE_IMAGES.id(), true);
     defaultScope.putBoolean(Preference.ENABLE_MEDIA.id(), true);
+    defaultScope.putInteger(Preference.NEWS_TEXT_FONT_SIZE.id(), 10);
   }
 
   /**
