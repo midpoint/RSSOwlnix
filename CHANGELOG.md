@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.17
+- Restore toolbar and maximized state when leaving the tray
+
 # 3.0.16
 - Show images and media only once in translations
 
