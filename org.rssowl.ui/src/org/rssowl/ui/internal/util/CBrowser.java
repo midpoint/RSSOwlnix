@@ -41,6 +41,8 @@ import org.eclipse.swt.browser.WindowEvent;
 import org.eclipse.swt.events.DisposeEvent;
 import org.eclipse.swt.events.DisposeListener;
 import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Event;
+import org.eclipse.swt.widgets.Listener;
 import org.eclipse.swt.widgets.Menu;
 import org.eclipse.swt.widgets.MessageBox;
 import org.eclipse.ui.PlatformUI;
@@ -101,6 +103,9 @@ public class CBrowser {
   /* Delay in millies after a refresh until to allow ext. navigation again (see Bug 1429) */
   private static final long REFRESH_NAVIGATION_DELAY = 3000;
 
+  /* Time in millies after a user gesture in which a window may be opened */
+  private static final long USER_GESTURE_TIMEOUT = 2000;
+
   /* Mac only: Delay in millies after a URL change until to allow ext. navigation again (see Bug 1350) */
   private static final long URL_CHANGE_NAVIGATION_DELAY = 1000;
 
@@ -148,6 +153,7 @@ public class CBrowser {
   private IPreferenceScope fEclipsePreferences;
   private Map<String, ILinkHandler> fLinkHandler;
   private String fLastSetUrl;
+  private long fLastUserGesture;
 
   /**
    * @param parent The Parent Composite of this Browser.
@@ -564,6 +570,13 @@ public class CBrowser {
       @Override
       public void open(WindowEvent event) {
 
+        /* Scripts of an article must not open windows without a user gesture */
+        if (!isUserInitiated())
+          return;
+
+        /* A single gesture may open a single window */
+        fLastUserGesture = 0;
+
         /* Special handle external Browser */
         boolean useEdge = isEdge();
         boolean useMozilla = useMozillaOnWindows();
@@ -616,6 +629,11 @@ public class CBrowser {
         }
       }
     };
+  }
+
+  /* Only a recent click or key stroke may open a window */
+  private boolean isUserInitiated() {
+    return System.currentTimeMillis() - fLastUserGesture <= USER_GESTURE_TIMEOUT;
   }
 
   /**
@@ -700,6 +718,18 @@ public class CBrowser {
 
   private void hookListeners() {
 
+    /* Remember when the user interacted so that windows cannot open on their own */
+    Listener userGestureListener = new Listener() {
+      @Override
+      public void handleEvent(Event event) {
+        fLastUserGesture = System.currentTimeMillis();
+      }
+    };
+    fBrowser.addListener(SWT.MouseDown, userGestureListener);
+    fBrowser.addListener(SWT.MouseUp, userGestureListener);
+    fBrowser.addListener(SWT.KeyDown, userGestureListener);
+    fBrowser.addListener(SWT.Traverse, userGestureListener);
+
     /* Listen to Open-Window-Changes */
     fBrowser.addOpenWindowListener(getOpenWindowListener());
 
@@ -761,6 +791,10 @@ public class CBrowser {
           /* Find out if the Link is Managed (under our control) */
           boolean isManaged = URIUtils.isManaged(event.location);
 
+          /* Article content must not send the reader away on its own */
+          if (!isManaged && !isUserInitiated())
+            return;
+
           /* Only proceed if external navigation should not be blocked */
           if (!fAllowExternalNavigation) {
             if (!isManaged) //Workaround for Bug 1347: External Browser not used if page still loading
@@ -784,6 +818,8 @@ public class CBrowser {
 
           /* Finally, cancel event and open URL external */
           event.doit = false;
+          if (!isManaged)
+            fLastUserGesture = 0;
 
           if (fCanOpenLinksInTabs && fPreferences.getBoolean(DefaultPreferences.OPEN_LINKS_IN_NEW_TAB))
             BrowserUtils.openLinkInternal(URIUtils.toUnManaged(event.location), null);

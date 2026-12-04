@@ -81,6 +81,7 @@ import org.rssowl.ui.internal.ai.AiSummaryService;
 import org.rssowl.ui.internal.ai.AiTranslationFormatter;
 import org.rssowl.ui.internal.ai.AiTranslationService;
 import org.rssowl.ui.internal.editors.feed.NewsBrowserViewer.PageLatch;
+import org.rssowl.ui.internal.util.ArticleHtmlSanitizer;
 import org.rssowl.ui.internal.util.CBrowser;
 import org.rssowl.ui.internal.util.MBrowserEmbedded;
 
@@ -288,6 +289,9 @@ public class NewsBrowserLabelProvider extends LabelProvider {
   String prepareNewsContent(String str) {
     if (str == null)
       return null;
+
+    /* Feed content is arbitrary HTML and may open windows or run code on its own */
+    str = ArticleHtmlSanitizer.sanitize(str);
 
     /* Remove inline font sizes so that the text size setting is effective */
     if (str.toLowerCase(Locale.ENGLISH).indexOf("font-size") >= 0) { //$NON-NLS-1$
