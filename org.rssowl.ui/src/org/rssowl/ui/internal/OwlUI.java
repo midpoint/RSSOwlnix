@@ -58,6 +58,7 @@ import org.eclipse.e4.ui.model.application.ui.basic.MTrimBar;
 import org.eclipse.e4.ui.model.application.ui.basic.MTrimmedWindow;
 import org.eclipse.e4.ui.model.application.ui.basic.MWindow;
 import org.eclipse.e4.ui.model.application.ui.menu.MToolControl;
+import org.eclipse.e4.ui.workbench.modeling.EModelService;
 import org.eclipse.e4.ui.workbench.modeling.EPartService;
 import org.eclipse.jface.viewers.ISelectionProvider;
 import org.eclipse.jface.viewers.IStructuredSelection;
@@ -165,7 +166,6 @@ import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.lang.reflect.Method;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.text.DateFormat;
@@ -2635,40 +2635,23 @@ public class OwlUI {
     if (window == null)
       return;
 
-    IWorkbenchPage page = window.getActivePage();
-    if (page == null)
-      return;
-
-    IViewReference viewRef = page.findViewReference(BookMarkExplorer.VIEW_ID);
-    if (viewRef == null)
-      return;
-
-    int partState;
-    try {
-      partState = page.getPartState(viewRef);
-    } catch (RuntimeException e) {
-      return;
-    }
-
-    if (partState != IWorkbenchPage.STATE_MINIMIZED)
-      return;
-
-    IViewPart explorer = viewRef.getView(false);
-    if (explorer == null || explorer.getViewSite() == null)
-      return;
-
-    EPartService partService = explorer.getViewSite().getService(EPartService.class);
-    MWindow modelWindow = explorer.getViewSite().getService(MWindow.class);
-    if (partService == null || !(modelWindow instanceof MTrimmedWindow))
+    EModelService modelService = window.getService(EModelService.class);
+    EPartService partService = window.getService(EPartService.class);
+    if (modelService == null || partService == null)
       return;
 
     MPart explorerPart = partService.findPart(BookMarkExplorer.VIEW_ID);
     if (explorerPart == null)
       return;
 
+    MWindow modelWindow = modelService.getTopLevelWindowFor(explorerPart);
+    if (!(modelWindow instanceof MTrimmedWindow))
+      return;
+
+    /* A minimized stack that is currently shown from the window trim */
     for (MTrimBar trimBar : ((MTrimmedWindow) modelWindow).getTrimBars()) {
       for (MUIElement element : trimBar.getChildren()) {
-        if (!(element instanceof MToolControl) || !element.getTags().contains(TRIM_STACK_TAG))
+        if (!(element instanceof MToolControl) || !element.getTags().contains(TRIM_STACK_TAG) || !element.getTags().contains(MINIMIZED_AND_SHOWING_TAG))
           continue;
 
         Object trimStack = ((MToolControl) element).getObject();
@@ -2676,9 +2659,8 @@ public class OwlUI {
           continue;
 
         try {
-          Method getMinimizedElement = trimStack.getClass().getMethod("getMinimizedElement"); //$NON-NLS-1$
-          Object minimized = getMinimizedElement.invoke(trimStack);
-          if (!(minimized instanceof MUIElement) || !containsElement((MUIElement) minimized, explorerPart) || !element.getTags().contains(MINIMIZED_AND_SHOWING_TAG))
+          Object minimized = trimStack.getClass().getMethod("getMinimizedElement").invoke(trimStack); //$NON-NLS-1$
+          if (!(minimized instanceof MUIElement) || !containsElement((MUIElement) minimized, explorerPart))
             continue;
 
           trimStack.getClass().getMethod("showStack", boolean.class).invoke(trimStack, Boolean.FALSE); //$NON-NLS-1$

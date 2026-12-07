@@ -248,6 +248,7 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
   private final Set<Long> fAutoTransformedNews = Collections.synchronizedSet(new HashSet<Long>());
   private BrowserFunction fKeyFunction;
   private BrowserFunction fZoomFunction;
+  private BrowserFunction fClickFunction;
   private int fPendingZoomSteps;
   private boolean fZoomScheduled;
 
@@ -469,6 +470,26 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
       fZoomFunction = null;
     }
 
+    /* Report clicks inside the article, WebKit does not forward them as SWT events */
+    try {
+      fClickFunction = new BrowserFunction(fBrowser.getControl(), "rssowlArticleClicked") { //$NON-NLS-1$
+        @Override
+        public Object function(Object[] arguments) {
+          if (!fBrowser.getControl().isDisposed()) {
+            fBrowser.getControl().getDisplay().asyncExec(new Runnable() {
+              @Override
+              public void run() {
+                OwlUI.hideMinimizedBookMarkExplorer();
+              }
+            });
+          }
+          return null;
+        }
+      };
+    } catch (RuntimeException e) {
+      fClickFunction = null;
+    }
+
     /* Automatically retrieve the full content for a single, empty news page */
     fBrowser.getControl().addProgressListener(new ProgressListener() {
       @Override
@@ -625,6 +646,12 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
     js.append("    e.preventDefault();"); //$NON-NLS-1$
     js.append("    if (e.stopImmediatePropagation) e.stopImmediatePropagation(); else e.stopPropagation();"); //$NON-NLS-1$
     js.append("    window.rssowlShowImage(src);"); //$NON-NLS-1$
+    js.append("  } catch (err) {}"); //$NON-NLS-1$
+    js.append("}, true);"); //$NON-NLS-1$
+    js.append("document.addEventListener('mousedown', function(e) {"); //$NON-NLS-1$
+    js.append("  try {"); //$NON-NLS-1$
+    js.append("    if (!e || (typeof e.button === 'number' && e.button !== 0)) return;"); //$NON-NLS-1$
+    js.append("    if (typeof window.rssowlArticleClicked === 'function') window.rssowlArticleClicked();"); //$NON-NLS-1$
     js.append("  } catch (err) {}"); //$NON-NLS-1$
     js.append("}, true);"); //$NON-NLS-1$
     js.append("document.addEventListener('wheel', function(e) {"); //$NON-NLS-1$
@@ -2458,6 +2485,8 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
       fKeyFunction.dispose();
     if (fZoomFunction != null && !fZoomFunction.isDisposed())
       fZoomFunction.dispose();
+    if (fClickFunction != null && !fClickFunction.isDisposed())
+      fClickFunction.dispose();
     fCurrentSelection = null;
     OwlUI.safeDispose(fNewsContextMenu);
     OwlUI.safeDispose(fAttachmentsContextMenu);
