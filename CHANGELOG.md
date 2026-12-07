@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.20
+- Close the minimized explorer when an article is clicked
+
 # 3.0.19
 - Stop article content from opening windows and external links
 
