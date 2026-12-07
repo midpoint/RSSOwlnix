@@ -52,14 +52,6 @@ import org.eclipse.jface.resource.LocalResourceManager;
 import org.eclipse.jface.resource.ResourceManager;
 import org.eclipse.jface.util.OpenStrategy;
 import org.eclipse.jface.viewers.ISelection;
-import org.eclipse.e4.ui.model.application.ui.MUIElement;
-import org.eclipse.e4.ui.model.application.ui.basic.MPart;
-import org.eclipse.e4.ui.model.application.ui.basic.MTrimBar;
-import org.eclipse.e4.ui.model.application.ui.basic.MTrimmedWindow;
-import org.eclipse.e4.ui.model.application.ui.basic.MWindow;
-import org.eclipse.e4.ui.model.application.ui.menu.MToolControl;
-import org.eclipse.e4.ui.workbench.modeling.EModelService;
-import org.eclipse.e4.ui.workbench.modeling.EPartService;
 import org.eclipse.jface.viewers.ISelectionProvider;
 import org.eclipse.jface.viewers.IStructuredSelection;
 import org.eclipse.jface.viewers.StructuredSelection;
@@ -372,10 +364,6 @@ public class OwlUI {
   /* Minimum and Maximum News Text Font Height */
   private static final int MIN_NEWS_TEXT_FONT_HEIGHT = 5;
   private static final int MAX_NEWS_TEXT_FONT_HEIGHT = 72;
-
-  /* Tags of a minimized Stack in the Window Trim */
-  private static final String TRIM_STACK_TAG = "TrimStack"; //$NON-NLS-1$
-  private static final String MINIMIZED_AND_SHOWING_TAG = "MinimizedAndShowing"; //$NON-NLS-1$
 
   /* System Properties for Date Format */
   private static final String SHORT_DATE_FORMAT_PROPERTY = "shortDateFormat"; //$NON-NLS-1$
@@ -2627,58 +2615,22 @@ public class OwlUI {
 
   /**
    * Collapses the bookmark explorer again if it is minimized and currently
-   * shown from the window trim. This is called when the user interacts with
-   * an article, so that the explorer disappears after a folder was selected.
+   * shown from the window trim. Activating the article is what closes a shown
+   * trim stack, because the minimized stack collapses as soon as another part
+   * becomes active.
    */
   public static void hideMinimizedBookMarkExplorer() {
-    IWorkbenchWindow window = PlatformUI.getWorkbench().getActiveWorkbenchWindow();
-    if (window == null)
+    IWorkbenchPage page = getPage();
+    if (page == null)
       return;
 
-    EModelService modelService = window.getService(EModelService.class);
-    EPartService partService = window.getService(EPartService.class);
-    if (modelService == null || partService == null)
-      return;
-
-    MPart explorerPart = partService.findPart(BookMarkExplorer.VIEW_ID);
-    if (explorerPart == null)
-      return;
-
-    MWindow modelWindow = modelService.getTopLevelWindowFor(explorerPart);
-    if (!(modelWindow instanceof MTrimmedWindow))
-      return;
-
-    /* A minimized stack that is currently shown from the window trim */
-    for (MTrimBar trimBar : ((MTrimmedWindow) modelWindow).getTrimBars()) {
-      for (MUIElement element : trimBar.getChildren()) {
-        if (!(element instanceof MToolControl) || !element.getTags().contains(TRIM_STACK_TAG) || !element.getTags().contains(MINIMIZED_AND_SHOWING_TAG))
-          continue;
-
-        Object trimStack = ((MToolControl) element).getObject();
-        if (trimStack == null)
-          continue;
-
-        try {
-          Object minimized = trimStack.getClass().getMethod("getMinimizedElement").invoke(trimStack); //$NON-NLS-1$
-          if (!(minimized instanceof MUIElement) || !containsElement((MUIElement) minimized, explorerPart))
-            continue;
-
-          trimStack.getClass().getMethod("showStack", boolean.class).invoke(trimStack, Boolean.FALSE); //$NON-NLS-1$
-          return;
-        } catch (Exception e) {
-          /* Ignore, the trim stack is internal API */
-        }
-      }
-    }
-  }
-
-  private static boolean containsElement(MUIElement container, MUIElement element) {
-    for (MUIElement candidate = element; candidate != null; candidate = candidate.getParent()) {
-      if (candidate == container)
-        return true;
-    }
-
-    return false;
+    /*
+     * Activation is repeated on purpose even if the editor is already active:
+     * only a fresh LifeCycle/activate event makes a shown trim stack collapse.
+     */
+    IEditorPart editor = page.getActiveEditor();
+    if (editor != null)
+      page.activate(editor);
   }
 
   /**

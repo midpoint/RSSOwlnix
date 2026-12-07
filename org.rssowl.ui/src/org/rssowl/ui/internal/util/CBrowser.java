@@ -34,9 +34,12 @@ import org.eclipse.osgi.util.NLS;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.SWTError;
 import org.eclipse.swt.browser.Browser;
+import org.eclipse.swt.browser.BrowserFunction;
 import org.eclipse.swt.browser.LocationEvent;
 import org.eclipse.swt.browser.LocationListener;
 import org.eclipse.swt.browser.OpenWindowListener;
+import org.eclipse.swt.browser.ProgressEvent;
+import org.eclipse.swt.browser.ProgressListener;
 import org.eclipse.swt.browser.WindowEvent;
 import org.eclipse.swt.events.DisposeEvent;
 import org.eclipse.swt.events.DisposeListener;
@@ -154,6 +157,8 @@ public class CBrowser {
   private Map<String, ILinkHandler> fLinkHandler;
   private String fLastSetUrl;
   private long fLastUserGesture;
+  private BrowserFunction fGestureFunction;
+  private Runnable fOnUserGesture;
 
   /**
    * @param parent The Parent Composite of this Browser.
@@ -178,6 +183,7 @@ public class CBrowser {
     }
     fLinkHandler = new HashMap<>();
     hookListeners();
+    hookUserGestures();
 
     /* Add custom Context Menu on OS where this is not supported */
     if (Application.IS_LINUX || (useMozillaOnWindows()))
@@ -714,6 +720,85 @@ public class CBrowser {
     }
 
     return true;
+  }
+
+  /**
+   * @param run the code to run when the user interacts with the page, e.g. to
+   * close a minimized view. May be <code>null</code>.
+   */
+  public void setOnUserGesture(Runnable run) {
+    fOnUserGesture = run;
+  }
+
+  /*
+   * WebKit does not forward mouse or key events of a page to SWT, so the
+   * gesture listeners above never fire there. Ask the page to report real
+   * user events instead. Events triggered by script are not trusted and are
+   * ignored, and article content has no scripts at all (see
+   * ArticleHtmlSanitizer), so neither can fake a gesture.
+   */
+  private void hookUserGestures() {
+    try {
+      fGestureFunction = new BrowserFunction(fBrowser, "rssowlUserGesture") { //$NON-NLS-1$
+        @Override
+        public Object function(Object[] arguments) {
+          fLastUserGesture = System.currentTimeMillis();
+          if (fOnUserGesture != null)
+            fOnUserGesture.run();
+          return null;
+        }
+      };
+    } catch (RuntimeException e) {
+      fGestureFunction = null;
+      return;
+    }
+
+    fBrowser.addProgressListener(new ProgressListener() {
+      @Override
+      public void changed(ProgressEvent event) {
+        installGestureHook();
+      }
+
+      @Override
+      public void completed(ProgressEvent event) {
+        installGestureHook();
+      }
+    });
+
+    fBrowser.addDisposeListener(new DisposeListener() {
+      @Override
+      public void widgetDisposed(DisposeEvent e) {
+        if (fGestureFunction != null && !fGestureFunction.isDisposed())
+          fGestureFunction.dispose();
+      }
+    });
+  }
+
+  private void installGestureHook() {
+    if (fGestureFunction == null || fBrowser.isDisposed())
+      return;
+
+    execute(createGestureHookScript(), "installGestureHook"); //$NON-NLS-1$
+  }
+
+  /**
+   * @return the JavaScript that reports real user input of the page back to
+   * this browser.
+   */
+  public static String createGestureHookScript() {
+    return "(function() {\n" //$NON-NLS-1$
+        + "  if (window.__rssowlGesture) return;\n" //$NON-NLS-1$
+        + "  window.__rssowlGesture = true;\n" //$NON-NLS-1$
+        + "  var mark = function(e) {\n" //$NON-NLS-1$
+        + "    try {\n" //$NON-NLS-1$
+        + "      if (!e || e.isTrusted !== true) return;\n" //$NON-NLS-1$
+        + "      if (typeof window.rssowlUserGesture === 'function') window.rssowlUserGesture();\n" //$NON-NLS-1$
+        + "    } catch (err) {}\n" //$NON-NLS-1$
+        + "  };\n" //$NON-NLS-1$
+        + "  document.addEventListener('mousedown', mark, true);\n" //$NON-NLS-1$
+        + "  document.addEventListener('mouseup', mark, true);\n" //$NON-NLS-1$
+        + "  document.addEventListener('keydown', mark, true);\n" //$NON-NLS-1$
+        + "})();"; //$NON-NLS-1$
   }
 
   private void hookListeners() {
