@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.22
+- Apply font changes from the preferences immediately
+
 # 3.0.21
 - Open article links externally again and close the shown explorer
 
