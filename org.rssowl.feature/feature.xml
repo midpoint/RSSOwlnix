@@ -2,7 +2,7 @@
 <feature
       id="org.rssowl"
       label="RSSOwlnix"
-      version="3.0.23.qualifier"
+      version="3.0.24.qualifier"
       provider-name="https://github.com/Xyrio/RSSOwlnix"
       plugin="org.rssowl.ui">
 

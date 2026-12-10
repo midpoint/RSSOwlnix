@@ -1,5 +1,10 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.24
+- Stop embedded pages in articles from opening windows
+- Keep the updated bundles running after an update
+- Install updates unattended and drop the duplicate p2 update UI
+
 # 3.0.23
 - Add automatic updates through the published p2 repository
 
