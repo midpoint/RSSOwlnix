@@ -45,8 +45,14 @@ public final class ArticleHtmlSanitizer {
   /* Elements that can redirect the page or change how relative links resolve */
   private static final Pattern REDIRECT_ELEMENT_PATTERN = Pattern.compile("(?is)<\\s*(?:meta|base|link)\\b[^>]*>"); //$NON-NLS-1$
 
-  /* Inline event handlers run script as soon as the reader interacts */
-  private static final Pattern EVENT_ATTRIBUTE_PATTERN = Pattern.compile("(?i)\\son[a-z]{2,}\\s*=\\s*(?:\"[^\"]*\"|'[^']*'|[^\\s>]+)"); //$NON-NLS-1$
+  /* Inline event handlers run script as soon as the reader interacts. HTML
+   * allows a slash as attribute separator and, after a quoted value, even no
+   * separator at all, so "/onerror=" and ""onerror=" must be caught too. */
+  private static final Pattern EVENT_ATTRIBUTE_PATTERN = Pattern.compile("(?i)[\\s/\"']on[a-z]{2,}\\s*=\\s*(?:\"[^\"]*\"|'[^']*'|[^\\s>]+)"); //$NON-NLS-1$
+
+  /* Embedded documents load third-party pages, whose scripts can open windows */
+  private static final Pattern IFRAME_ELEMENT_PATTERN = Pattern.compile("(?is)<\\s*iframe\\b[^>]*>.*?<\\s*/\\s*iframe\\s*>"); //$NON-NLS-1$
+  private static final Pattern EMBEDDED_DOCUMENT_PATTERN = Pattern.compile("(?is)<\\s*/?\\s*(?:iframe|frame|frameset|object|embed|applet|portal)\\b[^>]*>"); //$NON-NLS-1$
 
   /* Script URLs load or navigate when the element is rendered */
   private static final Pattern SCRIPT_URL_PATTERN = Pattern.compile("(?i)\\s+(?:href|src|action|formaction|poster|background|data)\\s*=\\s*" //$NON-NLS-1$
@@ -76,10 +82,14 @@ public final class ArticleHtmlSanitizer {
       result = REDIRECT_ELEMENT_PATTERN.matcher(result).replaceAll(""); //$NON-NLS-1$
     if (containsIgnoreCase(result, "srcdoc")) //$NON-NLS-1$
       result = SRCDOC_ATTRIBUTE_PATTERN.matcher(result).replaceAll(""); //$NON-NLS-1$
+    /* Embedded documents load third-party pages that can open windows */
+    result = IFRAME_ELEMENT_PATTERN.matcher(result).replaceAll(""); //$NON-NLS-1$
+    result = EMBEDDED_DOCUMENT_PATTERN.matcher(result).replaceAll(""); //$NON-NLS-1$
     if (containsIgnoreCase(result, "javascript:") || containsIgnoreCase(result, "vbscript:")) //$NON-NLS-1$ //$NON-NLS-2$
       result = SCRIPT_URL_PATTERN.matcher(result).replaceAll(""); //$NON-NLS-1$
-    if (containsIgnoreCase(result, " on")) //$NON-NLS-1$
-      result = EVENT_ATTRIBUTE_PATTERN.matcher(result).replaceAll(""); //$NON-NLS-1$
+
+    /* Attributes may be separated by any whitespace or a slash */
+    result = EVENT_ATTRIBUTE_PATTERN.matcher(result).replaceAll(""); //$NON-NLS-1$
 
     return result;
   }
