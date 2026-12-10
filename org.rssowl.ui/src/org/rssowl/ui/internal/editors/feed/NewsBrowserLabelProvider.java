@@ -398,9 +398,9 @@ public class NewsBrowserLabelProvider extends LabelProvider {
       @Override
       public void propertyChange(PropertyChangeEvent event) {
         String property = event.getProperty();
-        if (OwlUI.NEWS_TEXT_FONT_ID.equals(property))
+        if (OwlUI.isThemeProperty(property, OwlUI.NEWS_TEXT_FONT_ID))
           createFonts();
-        else if (OwlUI.STICKY_BG_COLOR_ID.equals(property) || OwlUI.LINK_FG_COLOR_ID.equals(property) || OwlUI.NEWS_LIST_BG_COLOR_ID.equals(property))
+        else if (OwlUI.isThemeProperty(property, OwlUI.STICKY_BG_COLOR_ID) || OwlUI.isThemeProperty(property, OwlUI.LINK_FG_COLOR_ID) || OwlUI.isThemeProperty(property, OwlUI.NEWS_LIST_BG_COLOR_ID))
           createColors();
       }
     };

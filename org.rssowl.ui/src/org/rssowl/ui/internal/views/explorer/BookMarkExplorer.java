@@ -1310,15 +1310,20 @@ public class BookMarkExplorer extends ViewPart {
 
     fViewSite.getPage().addPartListener(fPartListener);
 
-    /* Refresh Viewer when Sticky Color Changes */
+    /* Refresh Viewer when Colors or Fonts Change */
     fPropertyChangeListener = new IPropertyChangeListener() {
       @Override
       public void propertyChange(PropertyChangeEvent event) {
         if (fViewer.getControl().isDisposed())
           return;
 
-        if (OwlUI.STICKY_BG_COLOR_ID.equals(event.getProperty())) {
+        String property = event.getProperty();
+        if (OwlUI.isThemeProperty(property, OwlUI.STICKY_BG_COLOR_ID)) {
           fLabelProvider.updateResources();
+          fViewer.refresh(true);
+        } else if (OwlUI.isThemeProperty(property, OwlUI.BKMRK_EXPLORER_FONT_ID)) {
+          fViewer.getControl().setFont(OwlUI.getThemeFont(OwlUI.BKMRK_EXPLORER_FONT_ID, SWT.NORMAL));
+          fLabelProvider.updateFonts();
           fViewer.refresh(true);
         }
       }

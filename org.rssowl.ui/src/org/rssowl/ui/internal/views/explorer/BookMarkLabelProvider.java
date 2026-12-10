@@ -123,6 +123,11 @@ public class BookMarkLabelProvider extends CellLabelProvider {
     fStickyBgColor = OwlUI.getThemeColor(OwlUI.STICKY_BG_COLOR_ID, fResources, new RGB(255, 255, 180));
   }
 
+  void updateFonts() {
+    fBoldFont = OwlUI.getThemeFont(fUseDialogFont ? OwlUI.DIALOG_FONT_ID : OwlUI.BKMRK_EXPLORER_FONT_ID, SWT.BOLD);
+    fDefaultFont = OwlUI.getThemeFont(fUseDialogFont ? OwlUI.DIALOG_FONT_ID : OwlUI.BKMRK_EXPLORER_FONT_ID, SWT.NORMAL);
+  }
+
   void setUseFavicons(boolean useFavicons) {
     fUseFavicons = useFavicons;
   }

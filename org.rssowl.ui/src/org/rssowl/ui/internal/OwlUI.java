@@ -50,7 +50,9 @@ import org.eclipse.jface.resource.ImageDescriptor;
 import org.eclipse.jface.resource.JFaceResources;
 import org.eclipse.jface.resource.LocalResourceManager;
 import org.eclipse.jface.resource.ResourceManager;
+import org.eclipse.jface.util.IPropertyChangeListener;
 import org.eclipse.jface.util.OpenStrategy;
+import org.eclipse.jface.util.PropertyChangeEvent;
 import org.eclipse.jface.viewers.ISelection;
 import org.eclipse.jface.viewers.ISelectionProvider;
 import org.eclipse.jface.viewers.IStructuredSelection;
@@ -149,6 +151,7 @@ import org.rssowl.ui.internal.editors.feed.FeedViewInput;
 import org.rssowl.ui.internal.editors.feed.PerformAfterInputSet;
 import org.rssowl.ui.internal.util.ContentAssistAdapter;
 import org.rssowl.ui.internal.util.EditorUtils;
+import org.rssowl.ui.internal.util.ThemeProperties;
 import org.rssowl.ui.internal.views.explorer.BookMarkExplorer;
 
 import java.io.ByteArrayInputStream;
@@ -319,6 +322,9 @@ public class OwlUI {
   /** Dialog Font Id */
   public static final String DIALOG_FONT_ID = "org.eclipse.jface.dialogfont"; //$NON-NLS-1$
 
+  /* Fonts of this application that are applied to the UI as soon as they change */
+  private static final String[] LIVE_FONT_IDS = { NEWS_TEXT_FONT_ID, HEADLINES_FONT_ID, BKMRK_EXPLORER_FONT_ID, NOTIFICATION_POPUP_FONT_ID };
+
   /** Sticky Background Color */
   public static final String STICKY_BG_COLOR_ID = "org.rssowl.ui.StickyBGColor"; //$NON-NLS-1$
 
@@ -364,6 +370,9 @@ public class OwlUI {
   /* Minimum and Maximum News Text Font Height */
   private static final int MIN_NEWS_TEXT_FONT_HEIGHT = 5;
   private static final int MAX_NEWS_TEXT_FONT_HEIGHT = 72;
+
+  /* Flag indicating whether the live font listener got installed already */
+  private static boolean fgLiveFontListenerInstalled;
 
   /* System Properties for Date Format */
   private static final String SHORT_DATE_FORMAT_PROPERTY = "shortDateFormat"; //$NON-NLS-1$
@@ -882,6 +891,75 @@ public class OwlUI {
     }
 
     return getFont(key);
+  }
+
+  /**
+   * Installs a listener that applies fonts changed in the preferences to the
+   * current theme right away. The workbench font page only stores changed fonts
+   * in the preference store and the theme is not updated for all of them, so
+   * without this the change would only become visible after a restart.
+   */
+  public static void installLiveFontListener() {
+    if (fgLiveFontListenerInstalled)
+      return;
+
+    fgLiveFontListenerInstalled = true;
+    org.eclipse.ui.internal.util.PrefUtil.getInternalPreferenceStore().addPropertyChangeListener(new IPropertyChangeListener() {
+      @Override
+      public void propertyChange(PropertyChangeEvent event) {
+        String fontId = getLiveFontId(event.getProperty());
+        if (fontId == null)
+          return;
+
+        /* Retrieve the new Font Data */
+        Object newValue = event.getNewValue();
+        FontData[] fontDatas;
+        if (newValue instanceof String)
+          fontDatas = PreferenceConverter.basicGetFontData((String) newValue);
+        else if (newValue instanceof FontData[])
+          fontDatas = (FontData[]) newValue;
+        else
+          return;
+
+        /* Ignore values that only mark the font as reset to its default */
+        if (fontDatas == null || fontDatas == PreferenceConverter.getFontDataArrayDefaultDefault())
+          return;
+
+        ITheme theme = PlatformUI.getWorkbench().getThemeManager().getCurrentTheme();
+        if (theme == null)
+          return;
+
+        FontRegistry registry = theme.getFontRegistry();
+        if (registry == null)
+          return;
+
+        fontDatas = registry.filterData(fontDatas, Display.getDefault());
+        if (fontDatas != null && fontDatas.length > 0)
+          registry.put(fontId, fontDatas);
+      }
+    });
+  }
+
+  /**
+   * @param property the property that changed.
+   * @param id the id of a theme element.
+   * @return <code>true</code> if the property refers to the given theme element,
+   * also when the workbench qualified the property with a theme id.
+   */
+  public static boolean isThemeProperty(String property, String id) {
+    return ThemeProperties.isPropertyOf(property, id);
+  }
+
+  private static String getLiveFontId(String property) {
+    if (property == null)
+      return null;
+
+    for (String fontId : LIVE_FONT_IDS) {
+      if (isThemeProperty(property, fontId))
+        return fontId;
+    }
+
+    return null;
   }
 
   /**

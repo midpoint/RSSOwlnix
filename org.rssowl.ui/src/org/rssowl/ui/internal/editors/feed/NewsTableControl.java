@@ -684,14 +684,20 @@ public class NewsTableControl implements IFeedViewPart {
     };
     OwlDAO.addEntityListener(ILabel.class, fLabelListener);
 
-    /* Refresh Viewer when Sticky Color Changes */
+    /* Refresh Viewer when Colors or Fonts Change */
     fPropertyChangeListener = new IPropertyChangeListener() {
       @Override
       public void propertyChange(PropertyChangeEvent event) {
         if (fViewer.getControl().isDisposed())
           return;
 
-        if (OwlUI.STICKY_BG_COLOR_ID.equals(event.getProperty()) || OwlUI.NEWS_LIST_BG_COLOR_ID.equals(event.getProperty())) {
+        String property = event.getProperty();
+        if (OwlUI.isThemeProperty(property, OwlUI.HEADLINES_FONT_ID)) {
+          fViewer.getControl().setFont(OwlUI.getThemeFont(OwlUI.HEADLINES_FONT_ID, SWT.NORMAL));
+          ((NewsTableLabelProvider) fViewer.getLabelProvider()).updateResources();
+          fViewer.refresh(true);
+          fViewer.getTree().redraw();
+        } else if (OwlUI.isThemeProperty(property, OwlUI.STICKY_BG_COLOR_ID) || OwlUI.isThemeProperty(property, OwlUI.NEWS_LIST_BG_COLOR_ID)) {
           ((NewsTableLabelProvider) fViewer.getLabelProvider()).updateResources();
           fViewer.refresh(true);
           fViewer.getTree().redraw();

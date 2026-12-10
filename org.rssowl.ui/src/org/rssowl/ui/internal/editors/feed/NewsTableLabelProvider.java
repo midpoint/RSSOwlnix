@@ -160,6 +160,9 @@ public class NewsTableLabelProvider extends OwnerDrawLabelProvider {
 
     /* News Background Color */
     createNewsListBackgroundResources();
+
+    /* Fonts */
+    fBoldFont = OwlUI.getThemeFont(OwlUI.HEADLINES_FONT_ID, SWT.BOLD);
   }
 
   private void createResources() {

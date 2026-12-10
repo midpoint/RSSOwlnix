@@ -232,6 +232,9 @@ public class ApplicationWorkbenchWindowAdvisor extends WorkbenchWindowAdvisor {
   public void postWindowOpen() {
     final Shell shell = getWindowConfigurer().getWindow().getShell();
 
+    /* Apply Fonts changed in the Preferences right away */
+    OwlUI.installLiveFontListener();
+
     /* Restore the size of the news text font */
     if (fPreferences.hasKey(DefaultPreferences.NEWS_TEXT_FONT_SIZE))
       OwlUI.setNewsTextFontHeight(fPreferences.getInteger(DefaultPreferences.NEWS_TEXT_FONT_SIZE));
