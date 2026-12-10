@@ -1545,21 +1545,16 @@ public class Controller {
       });
     }
 
-    //TODO FUNCTION_RDUCTION support auto updating at start again using new updater
-    //old updater
-    /* Check for Updates if Set */
-//    else if (!Application.IS_ECLIPSE && !fDisableUpdate) {
-//      JobRunner.runInUIThread(5000, OwlUI.getActiveShell(), new Runnable() {
-//        @Override
-//        public void run() {
-//          if (!fShuttingDown && Owl.getPreferenceService().getGlobalScope().getBoolean(DefaultPreferences.UPDATE_ON_STARTUP)) {
-//            FindUpdatesAction action = new FindUpdatesAction(false);
-//            action.init(OwlUI.getWindow());
-//            action.run();
-//          }
-//        }
-//      });
-//    }
+    /* Check for Program Updates if Set */
+    if (!Application.IS_ECLIPSE && !fDisableUpdate) {
+      JobRunner.runInUIThread(15000, OwlUI.getActiveShell(), new Runnable() {
+        @Override
+        public void run() {
+          if (!fShuttingDown && Owl.getPreferenceService().getGlobalScope().getBoolean(DefaultPreferences.UPDATE_ON_STARTUP))
+            UpdateService.getDefault().checkForUpdates(OwlUI.getPrimaryShell(), false);
+        }
+      });
+    }
 
     /* Inform the User if the ApplicationServer is not running */
     ApplicationServer server = ApplicationServer.getDefault();

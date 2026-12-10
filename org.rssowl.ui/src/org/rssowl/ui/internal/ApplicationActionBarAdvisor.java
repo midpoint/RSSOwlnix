@@ -1432,6 +1432,17 @@ public class ApplicationActionBarAdvisor extends ActionBarAdvisor {
       }
     });
 
+    /* Check for Updates */
+    if (!Application.IS_ECLIPSE) {
+      helpMenu.add(new Separator());
+      helpMenu.add(new Action(Messages.ApplicationActionBarAdvisor_CHECK_FOR_UPDATES) {
+        @Override
+        public void run() {
+          UpdateService.getDefault().checkForUpdates(getActionBarConfigurer().getWindowConfigurer().getWindow().getShell(), true);
+        }
+      });
+    }
+
     /* Show Key Bindings */
     helpMenu.add(new Separator());
     helpMenu.add(new Action(Messages.ApplicationActionBarAdvisor_SHOW_KEY_BINDINGS) {

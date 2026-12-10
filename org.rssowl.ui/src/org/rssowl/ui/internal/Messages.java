@@ -37,6 +37,7 @@ public class Messages extends NLS {
   public static String ApplicationActionBarAdvisor_ATTACHMENTS;
   public static String ApplicationActionBarAdvisor_BOOKMARKS;
   public static String ApplicationActionBarAdvisor_BROWSER_TOOLBAR;
+  public static String ApplicationActionBarAdvisor_CHECK_FOR_UPDATES;
   public static String ApplicationActionBarAdvisor_CLASSIC_LAYOUT;
   public static String ApplicationActionBarAdvisor_COLUMNS;
   public static String ApplicationActionBarAdvisor_CONFIGURE;
@@ -245,6 +246,18 @@ public class Messages extends NLS {
   public static String StatusLineUpdater_N_NEWS;
   public static String StatusLineUpdater_N_SEARCH;
   public static String StatusLineUpdater_N_SEARCHES;
+  public static String UpdateService_ALREADY_RUNNING;
+  public static String UpdateService_CHECKING;
+  public static String UpdateService_CHECK_FAILED;
+  public static String UpdateService_DOWNLOADING;
+  public static String UpdateService_INSTALLING;
+  public static String UpdateService_NEW_VERSION_INSTALLED;
+  public static String UpdateService_NO_RELEASE_INFO;
+  public static String UpdateService_P2_UNAVAILABLE;
+  public static String UpdateService_RESTART_NOW;
+  public static String UpdateService_TITLE;
+  public static String UpdateService_UPDATE_ERROR;
+  public static String UpdateService_UP_TO_DATE;
 
   private Messages() {}
 
