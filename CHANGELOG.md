@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.23
+- Add automatic updates through the published p2 repository
+
 # 3.0.22
 - Apply font changes from the preferences immediately
 
