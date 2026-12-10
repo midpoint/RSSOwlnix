@@ -40,13 +40,10 @@ import org.eclipse.equinox.p2.engine.IProfile;
 import org.eclipse.equinox.p2.engine.IProfileRegistry;
 import org.eclipse.equinox.p2.engine.ProfileScope;
 import org.eclipse.equinox.p2.engine.ProvisioningContext;
-import org.eclipse.equinox.p2.metadata.IInstallableUnit;
 import org.eclipse.equinox.p2.operations.ProvisioningJob;
 import org.eclipse.equinox.p2.operations.ProvisioningSession;
-import org.eclipse.equinox.p2.operations.UninstallOperation;
 import org.eclipse.equinox.p2.operations.Update;
 import org.eclipse.equinox.p2.operations.UpdateOperation;
-import org.eclipse.equinox.p2.query.QueryUtil;
 import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.osgi.util.NLS;
 import org.eclipse.swt.widgets.Display;
@@ -55,6 +52,7 @@ import org.eclipse.ui.PlatformUI;
 import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.ServiceReference;
+import org.eclipse.osgi.service.datalocation.Location;
 import org.osgi.service.prefs.BackingStoreException;
 import org.rssowl.core.Owl;
 import org.rssowl.ui.internal.util.UpdateUtils;
@@ -72,8 +70,8 @@ import java.net.Proxy;
 import java.net.URI;
 import java.net.URL;
 import java.net.URLConnection;
+import java.nio.file.Files;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.zip.ZipEntry;
@@ -105,6 +103,8 @@ public class UpdateService {
   private static final String ENGINE_PREFERENCE_NODE = "org.eclipse.equinox.p2.engine"; //$NON-NLS-1$
 
   private static final String TRUST_ALWAYS_PREFERENCE = "trustAlways"; //$NON-NLS-1$
+
+  private static final String BUNDLES_PROPERTY = "osgi.bundles="; //$NON-NLS-1$
 
   /* The p2 UI bundles that older versions shipped with their own update menu. */
   private static final String[] LEGACY_UPDATE_UI_IDS = {
@@ -269,7 +269,7 @@ public class UpdateService {
     if (!result.isOK())
       throw new CoreException(result);
 
-    removeLegacyUpdateUi(agent, profile.getProfileId(), monitor.newChild(10));
+    fixBundleConfiguration();
 
     return true;
   }
@@ -290,58 +290,59 @@ public class UpdateService {
   }
 
   /*
-   * Older versions shipped the provisioning UI bundle, which adds a second
-   * "Check for Updates" entry to the Help menu. Once the update has been
-   * installed the bundle is no longer part of the product, but p2 keeps it
-   * installed unless it is removed explicitly.
+   * p2 installs updated bundles into the user's bundle pool, but the startup
+   * configuration keeps referencing the bundles of the original installation.
+   * Both copies are loaded and the older one wins as the singleton, so the
+   * update would not take effect. Keep only the newest copy of every bundle.
+   *
+   * The provisioning UI bundles of older versions are removed as well: they
+   * add a second "Check for Updates" entry to the Help menu and start an
+   * automatic update job. They are no longer part of the product, but a profile
+   * created from an older installation keeps them and p2 cannot uninstall them
+   * because the shared installation definition still requires them.
    */
-  private void removeLegacyUpdateUi(IProvisioningAgent agent, String profileId, SubMonitor monitor) {
-    IProfileRegistry profileRegistry = (IProfileRegistry) agent.getService(IProfileRegistry.SERVICE_NAME);
-    if (profileRegistry == null)
+  private void fixBundleConfiguration() {
+    Location configuration = Platform.getConfigurationLocation();
+    if (configuration == null)
       return;
 
-    IProfile profile = profileRegistry.getProfile(profileId);
-    if (profile == null)
+    File configIni;
+    try {
+      configIni = new File(new File(configuration.getURL().toURI()), "config.ini"); //$NON-NLS-1$
+    } catch (Exception e) {
+      logError(e);
       return;
-
-    List<IInstallableUnit> legacyUnits = new ArrayList<IInstallableUnit>();
-    for (IInstallableUnit unit : profile.query(QueryUtil.createIUAnyQuery(), monitor.newChild(5))) {
-      if (isLegacyUpdateUi(unit.getId()))
-        legacyUnits.add(unit);
     }
 
-    if (legacyUnits.isEmpty())
+    if (!configIni.isFile())
       return;
 
     try {
-      UninstallOperation operation = new UninstallOperation(new ProvisioningSession(agent), legacyUnits);
-      operation.setProfileId(profileId);
-
-      IStatus resolution = operation.resolveModal(monitor.newChild(20));
-      if (resolution.matches(IStatus.ERROR)) {
-        logError(new CoreException(resolution));
-        return;
-      }
-
-      ProvisioningJob job = operation.getProvisioningJob(monitor.newChild(5));
-      if (job == null)
-        return;
-
-      IStatus result = job.run(monitor.newChild(70));
-      if (!result.isOK())
-        logError(new CoreException(result));
-    } catch (Exception e) {
+      fixBundleConfiguration(configIni);
+    } catch (IOException e) {
       logError(e);
     }
   }
 
-  private boolean isLegacyUpdateUi(String id) {
-    for (String legacyId : LEGACY_UPDATE_UI_IDS) {
-      if (legacyId.equals(id))
-        return true;
+  private void fixBundleConfiguration(File configIni) throws IOException {
+    List<String> lines = Files.readAllLines(configIni.toPath(), StandardCharsets.UTF_8);
+    boolean changed = false;
+
+    for (int i = 0; i < lines.size(); i++) {
+      String line = lines.get(i);
+      if (!line.startsWith(BUNDLES_PROPERTY))
+        continue;
+
+      String value = line.substring(BUNDLES_PROPERTY.length());
+      String fixed = UpdateUtils.fixBundles(value, LEGACY_UPDATE_UI_IDS);
+      if (!fixed.equals(value)) {
+        lines.set(i, BUNDLES_PROPERTY + fixed);
+        changed = true;
+      }
     }
 
-    return false;
+    if (changed)
+      Files.write(configIni.toPath(), lines, StandardCharsets.UTF_8);
   }
 
   private IProfile getProfile(IProvisioningAgent agent) {

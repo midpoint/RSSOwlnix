@@ -64,4 +64,37 @@ public class UpdateUtilsTest {
     assertFalse(UpdateUtils.isNewer("3.0.22", null)); //$NON-NLS-1$
     assertFalse(UpdateUtils.isNewer("unknown", "3.0.22")); //$NON-NLS-1$ //$NON-NLS-2$
   }
+
+  /**
+   * Tests that the startup configuration keeps the newest copy of an updated
+   * bundle and no longer references bundles that left the product.
+   */
+  @Test
+  public void testFixBundles() {
+    String obsolete = "org.eclipse.equinox.p2.ui_2.8.0.jar"; //$NON-NLS-1$
+
+    /* Duplicates: the bundle pool copy is newer than the installation copy */
+    assertEquals("reference:file:../../.rssowlnix/plugins/org.rssowl.ui_3.0.2.202612100654.jar@4", //$NON-NLS-1$
+        UpdateUtils.fixBundles("reference:file:org.rssowl.ui_3.0.2.202612100254.jar@4," //$NON-NLS-1$
+            + "reference:file:../../.rssowlnix/plugins/org.rssowl.ui_3.0.2.202612100654.jar@4", obsolete));
+
+    /* The newer entry may come first as well */
+    assertEquals("reference:file:../../plugins/org.rssowl.ui_3.0.2.202612100654.jar@4", //$NON-NLS-1$
+        UpdateUtils.fixBundles("reference:file:../../plugins/org.rssowl.ui_3.0.2.202612100654.jar@4," //$NON-NLS-1$
+            + "reference:file:org.rssowl.ui_3.0.2.202612100254.jar@4", obsolete));
+
+    /* Obsolete bundles are dropped, unrelated entries are kept as they are */
+    assertEquals("reference:file:org.rssowl.core_3.0.2.202612100654.jar@4", //$NON-NLS-1$
+        UpdateUtils.fixBundles("reference:file:org.rssowl.core_3.0.2.202612100654.jar@4," //$NON-NLS-1$
+            + "reference:file:plugins/" + obsolete + "@4", obsolete)); //$NON-NLS-1$ //$NON-NLS-2$
+
+    /* Entries that are not a bundle file are untouched */
+    assertEquals("reference:file:plugins/,reference:file:foo.jar", //$NON-NLS-1$
+        UpdateUtils.fixBundles("reference:file:plugins/,reference:file:foo.jar", obsolete)); //$NON-NLS-1$
+
+    /* config.ini escapes the colons, the duplicates must still be found */
+    assertEquals("reference\\:file\\:../../plugins/org.rssowl.ui_3.0.2.202612100654.jar@4", //$NON-NLS-1$
+        UpdateUtils.fixBundles("reference\\:file\\:org.rssowl.ui_3.0.2.202612100254.jar@4," //$NON-NLS-1$
+            + "reference\\:file\\:../../plugins/org.rssowl.ui_3.0.2.202612100654.jar@4", obsolete)); //$NON-NLS-1$
+  }
 }
