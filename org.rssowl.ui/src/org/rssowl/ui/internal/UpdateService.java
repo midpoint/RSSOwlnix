@@ -33,14 +33,20 @@ import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.Status;
 import org.eclipse.core.runtime.SubMonitor;
 import org.eclipse.core.runtime.jobs.Job;
+import org.eclipse.core.runtime.preferences.IEclipsePreferences;
+import org.eclipse.equinox.p2.core.IAgentLocation;
 import org.eclipse.equinox.p2.core.IProvisioningAgent;
 import org.eclipse.equinox.p2.engine.IProfile;
 import org.eclipse.equinox.p2.engine.IProfileRegistry;
+import org.eclipse.equinox.p2.engine.ProfileScope;
 import org.eclipse.equinox.p2.engine.ProvisioningContext;
+import org.eclipse.equinox.p2.metadata.IInstallableUnit;
 import org.eclipse.equinox.p2.operations.ProvisioningJob;
 import org.eclipse.equinox.p2.operations.ProvisioningSession;
+import org.eclipse.equinox.p2.operations.UninstallOperation;
 import org.eclipse.equinox.p2.operations.Update;
 import org.eclipse.equinox.p2.operations.UpdateOperation;
+import org.eclipse.equinox.p2.query.QueryUtil;
 import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.osgi.util.NLS;
 import org.eclipse.swt.widgets.Display;
@@ -49,6 +55,7 @@ import org.eclipse.ui.PlatformUI;
 import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.ServiceReference;
+import org.osgi.service.prefs.BackingStoreException;
 import org.rssowl.core.Owl;
 import org.rssowl.ui.internal.util.UpdateUtils;
 
@@ -66,7 +73,9 @@ import java.net.URI;
 import java.net.URL;
 import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -78,9 +87,12 @@ import java.util.zip.ZipInputStream;
  */
 public class UpdateService {
 
-  private static final String RELEASES_LATEST_URL = "https://github.com/midpoint/RSSOwlnix/releases/latest"; //$NON-NLS-1$
+  /* Allows pointing the updater at a mirror or at a test server. */
+  private static final String BASE_URL = System.getProperty("rssowl.update.baseUrl", "https://github.com/midpoint/RSSOwlnix"); //$NON-NLS-1$ //$NON-NLS-2$
 
-  private static final String RELEASE_DOWNLOAD_URL = "https://github.com/midpoint/RSSOwlnix/releases/download/"; //$NON-NLS-1$
+  private static final String RELEASES_LATEST_URL = BASE_URL + "/releases/latest"; //$NON-NLS-1$
+
+  private static final String RELEASE_DOWNLOAD_URL = BASE_URL + "/releases/download/"; //$NON-NLS-1$
 
   private static final String REPOSITORY_ASSET = "rssowlnix-p2-repository.zip"; //$NON-NLS-1$
 
@@ -89,6 +101,19 @@ public class UpdateService {
   private static final String PROFILE_INSTALL_FOLDER = "org.eclipse.equinox.p2.installFolder"; //$NON-NLS-1$
 
   private static final String DEFAULT_PROFILE_ID = "DefaultProfile"; //$NON-NLS-1$
+
+  private static final String ENGINE_PREFERENCE_NODE = "org.eclipse.equinox.p2.engine"; //$NON-NLS-1$
+
+  private static final String TRUST_ALWAYS_PREFERENCE = "trustAlways"; //$NON-NLS-1$
+
+  /* The p2 UI bundles that older versions shipped with their own update menu. */
+  private static final String[] LEGACY_UPDATE_UI_IDS = {
+      "org.eclipse.equinox.p2.ui", //$NON-NLS-1$
+      "org.eclipse.equinox.p2.ui.sdk", //$NON-NLS-1$
+      "org.eclipse.equinox.p2.ui.sdk.scheduler", //$NON-NLS-1$
+      "org.eclipse.equinox.p2.ui.importexport", //$NON-NLS-1$
+      "org.eclipse.equinox.p2.updatechecker" //$NON-NLS-1$
+  };
 
   private static final int CONNECT_TIMEOUT = 20000;
 
@@ -215,6 +240,9 @@ public class UpdateService {
 
     monitor.subTask(Messages.UpdateService_INSTALLING);
 
+    /* The release artifacts are not signed; answer p2's trust question up front so the update runs unattended. */
+    setTrustAlways(agent, profile.getProfileId());
+
     URI repositoryUri = repository.toURI();
     ProvisioningSession session = new ProvisioningSession(agent);
     UpdateOperation operation = new UpdateOperation(session);
@@ -241,7 +269,79 @@ public class UpdateService {
     if (!result.isOK())
       throw new CoreException(result);
 
+    removeLegacyUpdateUi(agent, profile.getProfileId(), monitor.newChild(10));
+
     return true;
+  }
+
+  private void setTrustAlways(IProvisioningAgent agent, String profileId) {
+    IAgentLocation location = (IAgentLocation) agent.getService(IAgentLocation.class);
+    if (location == null)
+      return;
+
+    IEclipsePreferences node = new ProfileScope(location, profileId).getNode(ENGINE_PREFERENCE_NODE);
+    node.putBoolean(TRUST_ALWAYS_PREFERENCE, true);
+
+    try {
+      node.flush();
+    } catch (BackingStoreException e) {
+      logError(e);
+    }
+  }
+
+  /*
+   * Older versions shipped the provisioning UI bundle, which adds a second
+   * "Check for Updates" entry to the Help menu. Once the update has been
+   * installed the bundle is no longer part of the product, but p2 keeps it
+   * installed unless it is removed explicitly.
+   */
+  private void removeLegacyUpdateUi(IProvisioningAgent agent, String profileId, SubMonitor monitor) {
+    IProfileRegistry profileRegistry = (IProfileRegistry) agent.getService(IProfileRegistry.SERVICE_NAME);
+    if (profileRegistry == null)
+      return;
+
+    IProfile profile = profileRegistry.getProfile(profileId);
+    if (profile == null)
+      return;
+
+    List<IInstallableUnit> legacyUnits = new ArrayList<IInstallableUnit>();
+    for (IInstallableUnit unit : profile.query(QueryUtil.createIUAnyQuery(), monitor.newChild(5))) {
+      if (isLegacyUpdateUi(unit.getId()))
+        legacyUnits.add(unit);
+    }
+
+    if (legacyUnits.isEmpty())
+      return;
+
+    try {
+      UninstallOperation operation = new UninstallOperation(new ProvisioningSession(agent), legacyUnits);
+      operation.setProfileId(profileId);
+
+      IStatus resolution = operation.resolveModal(monitor.newChild(20));
+      if (resolution.matches(IStatus.ERROR)) {
+        logError(new CoreException(resolution));
+        return;
+      }
+
+      ProvisioningJob job = operation.getProvisioningJob(monitor.newChild(5));
+      if (job == null)
+        return;
+
+      IStatus result = job.run(monitor.newChild(70));
+      if (!result.isOK())
+        logError(new CoreException(result));
+    } catch (Exception e) {
+      logError(e);
+    }
+  }
+
+  private boolean isLegacyUpdateUi(String id) {
+    for (String legacyId : LEGACY_UPDATE_UI_IDS) {
+      if (legacyId.equals(id))
+        return true;
+    }
+
+    return false;
   }
 
   private IProfile getProfile(IProvisioningAgent agent) {
@@ -421,9 +521,33 @@ public class UpdateService {
     file.delete();
   }
 
-  private String getMessage(Exception e) {
+  private String getMessage(Throwable e) {
+    if (e instanceof CoreException)
+      return getMessage(((CoreException) e).getStatus());
+
     String message = e.getMessage();
     return message != null ? message : e.getClass().getSimpleName();
+  }
+
+  private String getMessage(IStatus status) {
+    StringBuilder buffer = new StringBuilder();
+    appendStatus(buffer, status);
+    return buffer.toString();
+  }
+
+  private void appendStatus(StringBuilder buffer, IStatus status) {
+    if (status == null || buffer.length() > 2000)
+      return;
+
+    String message = status.getMessage();
+    if (message != null) {
+      if (buffer.length() > 0)
+        buffer.append('\n');
+      buffer.append(message);
+    }
+
+    for (IStatus child : status.getChildren())
+      appendStatus(buffer, child);
   }
 
   private void logError(Throwable e) {

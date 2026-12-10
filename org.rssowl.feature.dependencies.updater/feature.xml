@@ -245,13 +245,6 @@ litigation.
    </requires>
 
    <plugin
-         id="org.eclipse.equinox.p2.ui.importexport"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
-
-   <plugin
          id="org.eclipse.equinox.p2.updatesite"
          download-size="0"
          install-size="0"
@@ -469,37 +462,9 @@ litigation.
          unpack="false"/>
 
    <plugin
-         id="org.eclipse.equinox.p2.ui"
-         download-size="682"
-         install-size="1290"
-         version="0.0.0"
-         unpack="false"/>
-
-   <plugin
-         id="org.eclipse.equinox.p2.ui.sdk.scheduler"
-         download-size="120"
-         install-size="242"
-         version="0.0.0"
-         unpack="false"/>
-
-   <plugin
-         id="org.eclipse.equinox.p2.updatechecker"
-         download-size="18"
-         install-size="29"
-         version="0.0.0"
-         unpack="false"/>
-
-   <plugin
          id="org.eclipse.equinox.security.ui"
          download-size="181"
          install-size="336"
-         version="0.0.0"
-         unpack="false"/>
-
-   <plugin
-         id="org.eclipse.equinox.p2.ui.sdk"
-         download-size="53"
-         install-size="95"
          version="0.0.0"
          unpack="false"/>
 
