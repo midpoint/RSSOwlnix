@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.27
+- Only sync Favorites bin items that belong to the account
+
 # 3.0.26
 - Fill a new Favorites news bin from the server right away
 
