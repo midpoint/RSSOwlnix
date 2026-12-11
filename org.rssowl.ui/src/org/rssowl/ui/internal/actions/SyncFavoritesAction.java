@@ -40,8 +40,12 @@ import org.eclipse.swt.widgets.Display;
 import org.eclipse.ui.IObjectActionDelegate;
 import org.eclipse.ui.IWorkbenchPart;
 import org.eclipse.ui.PlatformUI;
+import org.rssowl.core.Owl;
 import org.rssowl.core.persist.IFolder;
+import org.rssowl.core.persist.IMark;
 import org.rssowl.core.persist.INewsBin;
+import org.rssowl.core.persist.dao.OwlDAO;
+import org.rssowl.core.util.SyncUtils;
 import org.rssowl.ui.internal.Activator;
 import org.rssowl.ui.internal.dialogs.bookmark.SyncAccountTarget;
 import org.rssowl.ui.internal.services.GReaderFavoritesSync;
@@ -127,16 +131,21 @@ public class SyncFavoritesAction extends Action implements IObjectActionDelegate
 
     try {
       String binName = org.rssowl.ui.internal.dialogs.bookmark.Messages.GReaderAccountWizard_FAVORITES_BIN;
-      for (org.rssowl.core.persist.IMark mark : fFolder.getMarks()) {
+      for (IMark mark : fFolder.getMarks()) {
         if (mark instanceof INewsBin && binName.equals(mark.getName())) {
           fBin = (INewsBin) mark;
+          /* Adopt a manually created bin of the same name */
+          if (fBin.getProperty(SyncUtils.GREADER_FAVORITES_BIN) == null) {
+            fBin.setProperty(SyncUtils.GREADER_FAVORITES_BIN, fEndpoint.toASCIIString());
+            OwlDAO.save(fFolder);
+          }
           return fBin;
         }
       }
 
-      fBin = org.rssowl.core.Owl.getModelFactory().createNewsBin(null, fFolder, binName);
-      fBin.setProperty(org.rssowl.core.util.SyncUtils.GREADER_FAVORITES_BIN, fEndpoint.toASCIIString());
-      org.rssowl.core.persist.dao.OwlDAO.save(fFolder);
+      fBin = Owl.getModelFactory().createNewsBin(null, fFolder, binName);
+      fBin.setProperty(SyncUtils.GREADER_FAVORITES_BIN, fEndpoint.toASCIIString());
+      OwlDAO.save(fFolder);
       return fBin;
     } catch (Exception e) {
       Activator.getDefault().logError(e.getMessage(), e);
@@ -159,8 +168,12 @@ public class SyncFavoritesAction extends Action implements IObjectActionDelegate
       if (structuredSelection.size() == 1) {
         Object element = structuredSelection.getFirstElement();
         if (element instanceof INewsBin) {
-          fBin = (INewsBin) element;
-          fEndpoint = GReaderFavoritesSync.endpointOf(fBin);
+          INewsBin bin = (INewsBin) element;
+          /* Only offer the action for news bins that are marked as favorites bin */
+          if (bin.getProperty(SyncUtils.GREADER_FAVORITES_BIN) != null) {
+            fBin = bin;
+            fEndpoint = GReaderFavoritesSync.endpointOf(fBin);
+          }
         } else if (element instanceof IFolder) {
           SyncAccountTarget target = SyncAccountTarget.fromSelection(element);
           if (target != null && !target.isFever()) {

@@ -247,6 +247,10 @@ public final class GReaderFavoritesSync {
   }
 
   private static int doSynchronize(INewsBin bin, IProgressMonitor monitor) throws ConnectionException {
+    /* Only a news bin marked as Favorites bin is synchronized */
+    if (bin.getProperty(SyncUtils.GREADER_FAVORITES_BIN) == null)
+      return 0;
+
     URI endpoint = endpointOf(bin);
     if (endpoint == null)
       return 0;
