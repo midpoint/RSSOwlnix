@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.25
+- Sync the Favorites news bin with Google Reader API starred items
+
 # 3.0.24
 - Stop embedded pages in articles from opening windows
 - Keep the updated bundles running after an update
