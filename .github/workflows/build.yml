@@ -137,3 +137,77 @@ jobs:
         generate_release_notes: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Publish release to Gitee
+      env:
+        GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        GITEE_REPO: midpoint/RSSOwlnix
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+
+        if [ -z "${GITEE_TOKEN:-}" ]; then
+          echo "The GITEE_TOKEN secret is not configured." >&2
+          exit 1
+        fi
+
+        tag="${{ needs.build.outputs.tag }}"
+        version="${{ needs.build.outputs.version }}"
+        sha="${{ needs.build.outputs.sha }}"
+        api="https://gitee.com/api/v5/repos/${GITEE_REPO}"
+
+        # Mirror master and the release tag so the Gitee release has a commit.
+        git config --global credential.helper '!f() { echo username=midpoint; echo "password=${GITEE_TOKEN}"; }; f'
+        git fetch origin master
+        git fetch --tags origin
+        git push "https://gitee.com/${GITEE_REPO}.git" \
+          "origin/master:refs/heads/master" \
+          "refs/tags/${tag}:refs/tags/${tag}"
+
+        # Reuse a release from an earlier run of this job.
+        release_json=/tmp/gitee-release.json
+        status=$(curl -sS -o "$release_json" -w '%{http_code}' "${api}/releases/tags/${tag}?access_token=${GITEE_TOKEN}")
+        if [ "$status" = "200" ]; then
+          release_id=$(jq -r '.id' "$release_json")
+        else
+          body=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${tag}" --jq '.body // empty' || true)
+          if [ -z "$body" ]; then
+            body="RSSOwlnix ${version}"
+          fi
+
+          status=$(curl -sS -o "$release_json" -w '%{http_code}' -X POST "${api}/releases" \
+            --data-urlencode "access_token=${GITEE_TOKEN}" \
+            --data-urlencode "tag_name=${tag}" \
+            --data-urlencode "target_commitish=${sha}" \
+            --data-urlencode "name=RSSOwlnix ${version}" \
+            --data-urlencode "body=${body}" \
+            --data-urlencode "prerelease=false")
+          if [ "$status" != "201" ] && [ "$status" != "200" ]; then
+            echo "Creating the Gitee release failed with HTTP ${status}:" >&2
+            cat "$release_json" >&2
+            exit 1
+          fi
+          release_id=$(jq -r '.id' "$release_json")
+        fi
+
+        existing=$(curl -sS "${api}/releases/${release_id}?access_token=${GITEE_TOKEN}" | jq -r '.assets[]?.name')
+        mapfile -t files < <(find release-files -type f | sort)
+        for file in "${files[@]}"; do
+          name=$(basename "$file")
+          if printf '%s\n' "$existing" | grep -Fxq "$name"; then
+            echo "Skipping existing asset ${name}"
+            continue
+          fi
+
+          echo "Uploading ${name}"
+          status=$(curl -sS -o /tmp/gitee-attach.json -w '%{http_code}' -X POST \
+            "${api}/releases/${release_id}/attach_files?access_token=${GITEE_TOKEN}" \
+            -F "file=@${file}")
+          if [ "$status" != "201" ] && [ "$status" != "200" ]; then
+            echo "Uploading ${name} failed with HTTP ${status}:" >&2
+            cat /tmp/gitee-attach.json >&2
+            exit 1
+          fi
+        done
+
+        echo "Published ${tag} to https://gitee.com/${GITEE_REPO}/releases/tag/${tag}"
