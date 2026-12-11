@@ -205,10 +205,17 @@ jobs:
 
         existing=$(curl -sS "${api}/releases/${release_id}?access_token=${GITEE_TOKEN}" | jq -r '.assets[]?.name')
 
-        # ponytail: list the artifact directory explicitly; find under release-files
-        # depends on download-artifact nesting and must never silently yield nothing
+        # ponytail: collect regular files up to one level below the artifact dir;
+        # download-artifact without merge-multiple nests files under release-files/.
+        # Never trust the glob alone: an empty or directory-only result must fail loudly.
         shopt -s nullglob
-        files=( release-files/* )
+        files=( release-files/* release-files/*/* )
+        # Keep regular files only, so a stray directory can never become an "asset"
+        regular_files=()
+        for candidate in "${files[@]}"; do
+          [ -f "$candidate" ] && regular_files+=("$candidate")
+        done
+        files=( "${regular_files[@]}" )
         if [ "${#files[@]}" -eq 0 ]; then
           echo "No release files found in release-files after download-artifact:" >&2
           ls -laR release-files >&2 || true
@@ -222,15 +229,36 @@ jobs:
             continue
           fi
 
-          echo "Uploading ${name}"
-          status=$(curl -sS -o /tmp/gitee-attach.json -w '%{http_code}' -X POST \
-            "${api}/releases/${release_id}/attach_files?access_token=${GITEE_TOKEN}" \
-            -F "file=@${file}")
-          if [ "$status" != "201" ] && [ "$status" != "200" ]; then
-            echo "Uploading ${name} failed with HTTP ${status}:" >&2
-            cat /tmp/gitee-attach.json >&2
-            exit 1
-          fi
+          size=$(stat -c%s "$file")
+          echo "Uploading ${name} (${size} bytes)"
+          # ponytail: Gitee's attach endpoint can stall on large files from overseas
+          # runners with no progress output; --fail-with-body surfaces errors fast and
+          # the long connect/stall timeouts keep a hung upload from eating the job.
+          # Resume support for the multipart attach endpoint is limited, so retry the
+          # whole file at most twice instead of restarting from scratch forever.
+          attempt=1
+          status=""
+          while [ "$attempt" -le 3 ]; do
+            status=$(curl -sS --fail-with-body --connect-timeout 30 --max-time 1800 \
+              --retry 2 --retry-delay 10 --retry-all-errors \
+              -o /tmp/gitee-attach.json -w '%{http_code} %{size_upload} %{time_total}' -X POST \
+              "${api}/releases/${release_id}/attach_files?access_token=${GITEE_TOKEN}" \
+              -F "file=@${file}" || echo "curl-failed")
+            echo "  attempt ${attempt}: ${status}"
+            case "$status" in
+              201*|200*) break ;;
+            esac
+            attempt=$((attempt + 1))
+            sleep 15
+          done
+          case "$status" in
+            201*|200*) ;;
+            *)
+              echo "Uploading ${name} failed (${status}):" >&2
+              cat /tmp/gitee-attach.json >&2 || true
+              exit 1
+              ;;
+          esac
         done
 
         echo "Published ${tag} to https://gitee.com/${GITEE_REPO}/releases/tag/${tag}"
