@@ -86,6 +86,32 @@ public final class StarredSyncPlan {
   }
 
   /**
+   * Filters the keys of the local news bin down to the items that belong to
+   * the account. Only those items can be starred or unstarred on the server:
+   * the starred state of an item of another feed or another account is unknown
+   * to the server, and servers that derive their internal entry id from the
+   * item id, like FreshRSS, could even map a foreign id to an unrelated entry.
+   * Items downloaded by an earlier synchronization are recognized through the
+   * set of the last synchronization, because their copies carry an HTTP feed
+   * link and cannot be traced back to the account otherwise. Foreign items
+   * must not enter the merge at all, since they would be mistaken for items
+   * removed on the server on the next synchronization.
+   *
+   * @param localKeys all item keys of the local news bin.
+   * @param accountKeys the item keys whose feed is part of the account.
+   * @param lastSynchronized the item keys synchronized last time.
+   * @return the local keys that belong to the account.
+   */
+  public static Set<String> filterToAccount(Set<String> localKeys, Set<String> accountKeys, Set<String> lastSynchronized) {
+    Set<String> result = new LinkedHashSet<>();
+    for (String key : localKeys) {
+      if (accountKeys.contains(key) || lastSynchronized.contains(key))
+        result.add(key);
+    }
+    return result;
+  }
+
+  /**
    * @return <code>true</code> if the plan contains any change.
    */
   public boolean hasChanges() {

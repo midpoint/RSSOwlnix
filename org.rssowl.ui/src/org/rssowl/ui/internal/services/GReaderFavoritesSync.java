@@ -64,10 +64,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * interpreter and diffed against the news bin and the keys stored at the last
  * successful synchronization (see {@link StarredSyncPlan}). Uploads reuse the
  * edit-tag endpoint of {@link GReaderClient}, so a local addition or removal
- * becomes a server-side star or unstar and vice versa. Items whose feed has
- * no bookmark in this account cannot be matched to a local feed and are
- * skipped on download and upload; they stay unknown to RSSOwl until a
- * matching feed is added.
+ * becomes a server-side star or unstar and vice versa. Only items that belong
+ * to the account take part in the merge: starred items of the server are
+ * always downloaded, while local items of other feeds are left untouched and
+ * never pushed to the server, since the server cannot know their starred
+ * state.
  *
  * @author RSSOwl Development Team
  */
@@ -272,13 +273,20 @@ public final class GReaderFavoritesSync {
     }
 
     Map<String, INews> localNews = new HashMap<>();
+    Set<String> accountKeys = new HashSet<>();
     for (INews news : bin.getNews(INews.State.getVisible())) {
       String key = keyOf(news);
-      if (key != null)
-        localNews.put(key, news);
+      if (key == null)
+        continue;
+
+      localNews.put(key, news);
+      if (endpoint.equals(endpointOf(news)))
+        accountKeys.add(key);
     }
 
-    StarredSyncPlan plan = new StarredSyncPlan(serverNews.keySet(), localNews.keySet(), lastSynchronized(bin));
+    Set<String> previouslySynchronized = lastSynchronized(bin);
+    Set<String> localStarred = StarredSyncPlan.filterToAccount(localNews.keySet(), accountKeys, previouslySynchronized);
+    StarredSyncPlan plan = new StarredSyncPlan(serverNews.keySet(), localStarred, previouslySynchronized);
     /* Uploads first: if the server cannot be updated, local additions are not removed either */
     int itemCount = 0;
     itemCount += editTags(client, endpoint, authToken, plan.upload, true, effectiveMonitor);
@@ -312,7 +320,7 @@ public final class GReaderFavoritesSync {
 
     /* Store the synchronized state only when it changed to avoid further bin events */
     Set<String> merged = plan.merged();
-    if (!merged.equals(lastSynchronized(bin))) {
+    if (!merged.equals(previouslySynchronized)) {
       bin.setProperty(SyncUtils.GREADER_STARRED_KEYS, merged.toArray(new String[merged.size()]));
       OwlDAO.save(bin);
     }

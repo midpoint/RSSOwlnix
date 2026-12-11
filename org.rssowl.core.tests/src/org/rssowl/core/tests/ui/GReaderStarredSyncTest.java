@@ -92,6 +92,28 @@ public class GReaderStarredSyncTest {
   }
 
   /**
+   * Items of other feeds that sit in the Favorites bin are neither uploaded
+   * nor removed, and they must not enter the stored synchronized set. Items
+   * downloaded by an earlier synchronization are recognized as part of the
+   * account even though their copies do not carry a Google Reader feed link.
+   */
+  @Test
+  public void testOnlyAccountItemsEnterThePlan() {
+    Set<String> localKeys = set("accountNew", "downloaded", "foreign");
+    Set<String> accountKeys = set("accountNew");
+    Set<String> lastSynchronized = set("downloaded");
+
+    Set<String> filtered = StarredSyncPlan.filterToAccount(localKeys, accountKeys, lastSynchronized);
+    assertEquals(set("accountNew", "downloaded"), filtered);
+
+    StarredSyncPlan plan = new StarredSyncPlan(set("downloaded"), filtered, lastSynchronized);
+    assertEquals(set("accountNew"), plan.upload);
+    assertTrue(plan.removeLocal.isEmpty());
+    assertTrue(plan.removeRemote.isEmpty());
+    assertEquals(set("accountNew", "downloaded"), plan.merged());
+  }
+
+  /**
    * The Favorites bin marker and the last-synchronized keys are persisted as
    * entity properties with these keys.
    */
