@@ -2,7 +2,7 @@
 <feature
       id="org.rssowl.dependencies.updater"
       label="RSSOwlnix Updater Dependencies"
-      version="3.0.31.qualifier"
+      version="3.0.32.qualifier"
       provider-name="https://github.com/Xyrio/RSSOwlnix">
 
    <description>

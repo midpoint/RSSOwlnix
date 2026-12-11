@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.32
+- Sync favorites from the article toolbar and surface the update source
+
 # 3.0.31
 - Fix the Gitee publish step
 
