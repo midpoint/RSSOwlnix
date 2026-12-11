@@ -51,6 +51,21 @@ public class UpdateUtilsTest {
   }
 
   /**
+   * The release source is taken from the system property first, then from the
+   * configured preference, and falls back to the default. Missing schemes and
+   * trailing slashes are normalized.
+   */
+  @Test
+  public void testBaseUrl() {
+    assertEquals(UpdateUtils.DEFAULT_RELEASE_BASE_URL, UpdateUtils.baseUrl(null, null));
+    assertEquals(UpdateUtils.DEFAULT_RELEASE_BASE_URL, UpdateUtils.baseUrl("", "   ")); //$NON-NLS-1$ //$NON-NLS-2$
+    assertEquals("https://gitee.com/midpoint/RSSOwlnix", UpdateUtils.baseUrl(null, "https://gitee.com/midpoint/RSSOwlnix/")); //$NON-NLS-1$ //$NON-NLS-2$
+    assertEquals("https://gitee.com/midpoint/RSSOwlnix", UpdateUtils.baseUrl(null, "gitee.com/midpoint/RSSOwlnix")); //$NON-NLS-1$ //$NON-NLS-2$
+    assertEquals("https://mirror.example/repo", UpdateUtils.baseUrl("https://mirror.example/repo//", "https://gitee.com/midpoint/RSSOwlnix")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    assertEquals("http://localhost:8080/repo", UpdateUtils.baseUrl(null, " http://localhost:8080/repo/ ")); //$NON-NLS-1$ //$NON-NLS-2$
+  }
+
+  /**
    * Tests the comparison of installed and available versions.
    */
   @Test

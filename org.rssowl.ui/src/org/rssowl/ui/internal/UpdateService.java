@@ -55,6 +55,7 @@ import org.osgi.framework.ServiceReference;
 import org.eclipse.osgi.service.datalocation.Location;
 import org.osgi.service.prefs.BackingStoreException;
 import org.rssowl.core.Owl;
+import org.rssowl.core.internal.persist.pref.DefaultPreferences;
 import org.rssowl.ui.internal.util.UpdateUtils;
 
 import java.io.BufferedInputStream;
@@ -86,11 +87,7 @@ import java.util.zip.ZipInputStream;
 public class UpdateService {
 
   /* Allows pointing the updater at a mirror or at a test server. */
-  private static final String BASE_URL = System.getProperty("rssowl.update.baseUrl", "https://github.com/midpoint/RSSOwlnix"); //$NON-NLS-1$ //$NON-NLS-2$
-
-  private static final String RELEASES_LATEST_URL = BASE_URL + "/releases/latest"; //$NON-NLS-1$
-
-  private static final String RELEASE_DOWNLOAD_URL = BASE_URL + "/releases/download/"; //$NON-NLS-1$
+  private static final String UPDATE_SOURCE_PROPERTY = "rssowl.update.baseUrl"; //$NON-NLS-1$
 
   private static final String REPOSITORY_ASSET = "rssowlnix-p2-repository.zip"; //$NON-NLS-1$
 
@@ -216,8 +213,20 @@ public class UpdateService {
     }
   }
 
+  private String getBaseUrl() {
+    String systemProperty = System.getProperty(UPDATE_SOURCE_PROPERTY);
+    String configuredSource = null;
+    try {
+      configuredSource = Owl.getPreferenceService().getGlobalScope().getString(DefaultPreferences.UPDATE_SOURCE);
+    } catch (Exception e) {
+      logError(e);
+    }
+
+    return UpdateUtils.baseUrl(systemProperty, configuredSource);
+  }
+
   private String findLatestVersion() throws IOException {
-    URLConnection connection = openConnection(new URL(RELEASES_LATEST_URL));
+    URLConnection connection = openConnection(new URL(getBaseUrl() + "/releases/latest")); //$NON-NLS-1$
     if (!(connection instanceof HttpURLConnection))
       return null;
 
@@ -383,7 +392,7 @@ public class UpdateService {
       throw new IOException("Cannot create " + updateDir.getAbsolutePath()); //$NON-NLS-1$
 
     File archive = new File(updateDir, REPOSITORY_ASSET);
-    URL url = new URL(RELEASE_DOWNLOAD_URL + "v" + version + "/" + REPOSITORY_ASSET); //$NON-NLS-1$ //$NON-NLS-2$
+    URL url = new URL(getBaseUrl() + "/releases/download/v" + version + "/" + REPOSITORY_ASSET); //$NON-NLS-1$ //$NON-NLS-2$
     URLConnection connection = openConnection(url);
 
     SubMonitor progress = monitor.newChild(100);

@@ -37,6 +37,7 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Spinner;
+import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.IWorkbenchPreferencePage;
 import org.rssowl.core.Owl;
@@ -68,6 +69,7 @@ public class MiscPreferencePage extends PreferencePage implements IWorkbenchPref
   private Button fAlwaysReuseFeedView;
   private Button fOpenOnSingleClick;
   private Button fUpdateOnStartup;
+  private Text fUpdateSource;
   private Button fSingleClickRestore;
   private Button fDoubleClickRestore;
 
@@ -203,6 +205,20 @@ public class MiscPreferencePage extends PreferencePage implements IWorkbenchPref
       fUpdateOnStartup = new Button(miscGroup, SWT.CHECK);
       fUpdateOnStartup.setText(Messages.MiscPreferencePage_UPDATE_ON_STARTUP);
       fUpdateOnStartup.setSelection(fGlobalScope.getBoolean(DefaultPreferences.UPDATE_ON_STARTUP));
+
+      /* Base URL of the release source, e.g. a Gitee mirror of the repository */
+      Composite updateSourceContainer = new Composite(miscGroup, SWT.None);
+      updateSourceContainer.setLayout(LayoutUtils.createGridLayout(2, 0, 0, 0, 5, false));
+      updateSourceContainer.setLayoutData(new GridData(SWT.FILL, SWT.BEGINNING, true, false));
+
+      Label updateSourceLabel = new Label(updateSourceContainer, SWT.None);
+      updateSourceLabel.setText(Messages.MiscPreferencePage_UPDATE_SOURCE);
+      updateSourceLabel.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
+
+      fUpdateSource = new Text(updateSourceContainer, SWT.BORDER | SWT.SINGLE);
+      fUpdateSource.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+      fUpdateSource.setToolTipText(Messages.MiscPreferencePage_UPDATE_SOURCE_HINT);
+      fUpdateSource.setText(fGlobalScope.getString(DefaultPreferences.UPDATE_SOURCE));
     }
   }
 
@@ -294,8 +310,10 @@ public class MiscPreferencePage extends PreferencePage implements IWorkbenchPref
    */
   @Override
   public boolean performOk() {
-    if (!Application.IS_ECLIPSE)
+    if (!Application.IS_ECLIPSE) {
       fGlobalScope.putBoolean(DefaultPreferences.UPDATE_ON_STARTUP, fUpdateOnStartup.getSelection());
+      fGlobalScope.putString(DefaultPreferences.UPDATE_SOURCE, fUpdateSource != null ? fUpdateSource.getText().trim() : ""); //$NON-NLS-1$
+    }
 
     fEclipseScope.putBoolean(DefaultPreferences.ECLIPSE_SINGLE_CLICK_OPEN, fOpenOnSingleClick.getSelection());
     if (!Application.IS_ECLIPSE)
@@ -334,8 +352,11 @@ public class MiscPreferencePage extends PreferencePage implements IWorkbenchPref
 
     IPreferenceScope defaultScope = Owl.getPreferenceService().getDefaultScope();
 
-    if (!Application.IS_ECLIPSE)
+    if (!Application.IS_ECLIPSE) {
       fUpdateOnStartup.setSelection(defaultScope.getBoolean(DefaultPreferences.UPDATE_ON_STARTUP));
+      if (fUpdateSource != null)
+        fUpdateSource.setText(defaultScope.getString(DefaultPreferences.UPDATE_SOURCE));
+    }
 
     fOpenOnSingleClick.setSelection(defaultScope.getBoolean(DefaultPreferences.ECLIPSE_SINGLE_CLICK_OPEN));
     if (!Application.IS_ECLIPSE)

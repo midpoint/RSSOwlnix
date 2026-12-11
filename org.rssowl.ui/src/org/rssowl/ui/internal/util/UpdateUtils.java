@@ -40,6 +40,9 @@ import java.util.regex.Pattern;
  */
 public final class UpdateUtils {
 
+  /** The repository used when no update source is configured. */
+  public static final String DEFAULT_RELEASE_BASE_URL = "https://github.com/midpoint/RSSOwlnix"; //$NON-NLS-1$
+
   private static final Pattern RELEASE_TAG = Pattern.compile(".*/releases/tag/v?([0-9]+(?:\\.[0-9]+)*).*"); //$NON-NLS-1$
 
   private static final Pattern VERSION = Pattern.compile("v?([0-9]+(?:\\.[0-9]+)*).*"); //$NON-NLS-1$
@@ -62,6 +65,41 @@ public final class UpdateUtils {
 
     Matcher matcher = RELEASE_TAG.matcher(url);
     return matcher.matches() ? matcher.group(1) : null;
+  }
+
+  /**
+   * Resolves the base URL of the release source. The system property takes
+   * precedence over the configured preference so that the update check can be
+   * pointed at a test server. A missing scheme is completed with HTTPS and
+   * trailing slashes are removed, because the API paths are appended to the
+   * base URL.
+   *
+   * @param systemPropertyValue the value of the {@code rssowl.update.baseUrl}
+   * system property, may be <code>null</code>.
+   * @param preferenceValue the configured update source, may be
+   * <code>null</code> or empty.
+   * @return the normalized base URL, or the default release source if neither
+   * value is set.
+   */
+  public static String baseUrl(String systemPropertyValue, String preferenceValue) {
+    String value = isSet(systemPropertyValue) ? systemPropertyValue : preferenceValue;
+    if (!isSet(value))
+      value = DEFAULT_RELEASE_BASE_URL;
+
+    value = value.trim();
+    if (!value.contains("://")) //$NON-NLS-1$
+      value = "https://" + value; //$NON-NLS-1$
+
+    int schemeEnd = value.indexOf("://") + 3; //$NON-NLS-1$
+    int end = value.length();
+    while (end > schemeEnd && value.charAt(end - 1) == '/')
+      end--;
+
+    return value.substring(0, end);
+  }
+
+  private static boolean isSet(String value) {
+    return value != null && value.trim().length() > 0;
   }
 
   /**

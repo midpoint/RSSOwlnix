@@ -175,6 +175,8 @@ public class Messages extends NLS {
   public static String MiscPreferencePage_TABBED_BROWSING;
   public static String MiscPreferencePage_TABS;
   public static String MiscPreferencePage_UPDATE_ON_STARTUP;
+  public static String MiscPreferencePage_UPDATE_SOURCE;
+  public static String MiscPreferencePage_UPDATE_SOURCE_HINT;
   public static String NotifierPreferencesPage_ANIMATE_NOTIFIER;
   public static String NotifierPreferencesPage_CLOSE_AUTOMATICALLY;
   public static String NotifierPreferencesPage_CLOSE_NOTIFIER_ON_OPEN;
