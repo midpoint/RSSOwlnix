@@ -121,6 +121,11 @@ jobs:
       contents: write
 
     steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
     - name: Download release files
       uses: actions/download-artifact@v4
       with:
@@ -164,12 +169,15 @@ jobs:
           "origin/master:refs/heads/master" \
           "refs/tags/${tag}:refs/tags/${tag}"
 
-        # Reuse a release from an earlier run of this job.
+        # Reuse a release from an earlier run of this job. Gitee answers with
+        # JSON null and HTTP 200 when the release does not exist yet.
         release_json=/tmp/gitee-release.json
         status=$(curl -sS -o "$release_json" -w '%{http_code}' "${api}/releases/tags/${tag}?access_token=${GITEE_TOKEN}")
+        release_id=""
         if [ "$status" = "200" ]; then
-          release_id=$(jq -r '.id' "$release_json")
-        else
+          release_id=$(jq -r '.id // empty' "$release_json")
+        fi
+        if [ -z "$release_id" ]; then
           body=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${tag}" --jq '.body // empty' || true)
           if [ -z "$body" ]; then
             body="RSSOwlnix ${version}"
@@ -187,7 +195,12 @@ jobs:
             cat "$release_json" >&2
             exit 1
           fi
-          release_id=$(jq -r '.id' "$release_json")
+          release_id=$(jq -r '.id // empty' "$release_json")
+          if [ -z "$release_id" ]; then
+            echo "The Gitee release response did not contain an id:" >&2
+            cat "$release_json" >&2
+            exit 1
+          fi
         fi
 
         existing=$(curl -sS "${api}/releases/${release_id}?access_token=${GITEE_TOKEN}" | jq -r '.assets[]?.name')
