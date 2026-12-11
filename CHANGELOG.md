@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.28
+- Limit the Favorites action to marked Favorites bins
+
 # 3.0.27
 - Only sync Favorites bin items that belong to the account
 
