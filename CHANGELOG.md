@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.30
+- Publish each release to Gitee from the workflow
+
 # 3.0.29
 - Allow configuring the release source for update checks
 
