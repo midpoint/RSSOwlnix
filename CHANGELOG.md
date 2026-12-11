@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.29
+- Allow configuring the release source for update checks
+
 # 3.0.28
 - Limit the Favorites action to marked Favorites bins
 
