@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.26
+- Fill a new Favorites news bin from the server right away
+
 # 3.0.25
 - Sync the Favorites news bin with Google Reader API starred items
 
