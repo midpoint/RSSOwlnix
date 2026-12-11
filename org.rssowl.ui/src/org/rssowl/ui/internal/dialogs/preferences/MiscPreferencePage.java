@@ -109,6 +109,10 @@ public class MiscPreferencePage extends PreferencePage implements IWorkbenchPref
   protected Control createContents(Composite parent) {
     Composite container = createComposite(parent);
 
+    /* Program Update Options */
+    if (!Application.IS_ECLIPSE)
+      createUpdateOptions(container);
+
     /* Tab Options */
     createTabOptions(container);
 
@@ -183,6 +187,36 @@ public class MiscPreferencePage extends PreferencePage implements IWorkbenchPref
     fAlwaysReuseFeedView.setEnabled(!fAutoCloseTabsCheck.getSelection() || fAutoCloseTabsSpinner.getSelection() > 1);
   }
 
+  private void createUpdateOptions(Composite container) {
+    Label label = new Label(container, SWT.NONE);
+    label.setText(Messages.MiscPreferencePage_UPDATE_GROUP);
+    label.setFont(JFaceResources.getFontRegistry().getBold(JFaceResources.DIALOG_FONT));
+
+    /* Group */
+    Composite group = new Composite(container, SWT.None);
+    group.setLayout(LayoutUtils.createGridLayout(1, 7, 3));
+    ((GridLayout) group.getLayout()).marginBottom = 5;
+    group.setLayoutData(new GridData(SWT.FILL, SWT.BEGINNING, true, false));
+
+    fUpdateOnStartup = new Button(group, SWT.CHECK);
+    fUpdateOnStartup.setText(Messages.MiscPreferencePage_UPDATE_ON_STARTUP);
+    fUpdateOnStartup.setSelection(fGlobalScope.getBoolean(DefaultPreferences.UPDATE_ON_STARTUP));
+
+    /* Base URL of the release source, e.g. a Gitee mirror of the repository */
+    Composite updateSourceContainer = new Composite(group, SWT.None);
+    updateSourceContainer.setLayout(LayoutUtils.createGridLayout(2, 0, 0, 0, 5, false));
+    updateSourceContainer.setLayoutData(new GridData(SWT.FILL, SWT.BEGINNING, true, false));
+
+    Label updateSourceLabel = new Label(updateSourceContainer, SWT.None);
+    updateSourceLabel.setText(Messages.MiscPreferencePage_UPDATE_SOURCE);
+    updateSourceLabel.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
+
+    fUpdateSource = new Text(updateSourceContainer, SWT.BORDER | SWT.SINGLE);
+    fUpdateSource.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    fUpdateSource.setToolTipText(Messages.MiscPreferencePage_UPDATE_SOURCE_HINT);
+    fUpdateSource.setText(fGlobalScope.getString(DefaultPreferences.UPDATE_SOURCE));
+  }
+
   private void createMiscOptions(Composite container) {
     Label label = new Label(container, SWT.NONE);
     label.setText(Messages.MiscPreferencePage_MISC);
@@ -201,25 +235,6 @@ public class MiscPreferencePage extends PreferencePage implements IWorkbenchPref
     fOpenOnSingleClick.setText(Messages.MiscPreferencePage_SINGLE_CLICK);
     fOpenOnSingleClick.setSelection(fEclipseScope.getBoolean(DefaultPreferences.ECLIPSE_SINGLE_CLICK_OPEN));
 
-    if (!Application.IS_ECLIPSE) {
-      fUpdateOnStartup = new Button(miscGroup, SWT.CHECK);
-      fUpdateOnStartup.setText(Messages.MiscPreferencePage_UPDATE_ON_STARTUP);
-      fUpdateOnStartup.setSelection(fGlobalScope.getBoolean(DefaultPreferences.UPDATE_ON_STARTUP));
-
-      /* Base URL of the release source, e.g. a Gitee mirror of the repository */
-      Composite updateSourceContainer = new Composite(miscGroup, SWT.None);
-      updateSourceContainer.setLayout(LayoutUtils.createGridLayout(2, 0, 0, 0, 5, false));
-      updateSourceContainer.setLayoutData(new GridData(SWT.FILL, SWT.BEGINNING, true, false));
-
-      Label updateSourceLabel = new Label(updateSourceContainer, SWT.None);
-      updateSourceLabel.setText(Messages.MiscPreferencePage_UPDATE_SOURCE);
-      updateSourceLabel.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
-
-      fUpdateSource = new Text(updateSourceContainer, SWT.BORDER | SWT.SINGLE);
-      fUpdateSource.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-      fUpdateSource.setToolTipText(Messages.MiscPreferencePage_UPDATE_SOURCE_HINT);
-      fUpdateSource.setText(fGlobalScope.getString(DefaultPreferences.UPDATE_SOURCE));
-    }
   }
 
   private void createTrayOptions(Composite container) {

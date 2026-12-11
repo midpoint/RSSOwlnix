@@ -118,6 +118,8 @@ import org.rssowl.ui.internal.actions.MoveCopyNewsToBinAction;
 import org.rssowl.ui.internal.actions.OpenInBrowserAction;
 import org.rssowl.ui.internal.actions.OpenInExternalBrowserAction;
 import org.rssowl.ui.internal.actions.OpenNewsAction;
+import org.rssowl.core.util.SyncUtils;
+import org.rssowl.ui.internal.actions.ToggleFavoriteAction;
 import org.rssowl.ui.internal.actions.ToggleReadStateAction;
 import org.rssowl.ui.internal.editors.browser.WebBrowserContext;
 import org.rssowl.ui.internal.undo.NewsStateOperation;
@@ -1001,6 +1003,13 @@ public class NewsTableControl implements IFeedViewPart {
           action.setEnabled(!selection.isEmpty());
           markMenu.add(action);
 
+          /* Favorite (synced with the server) */
+          ToggleFavoriteAction favoriteAction = new ToggleFavoriteAction(selection, fViewer.getTree().getShell());
+          if (favoriteAction.isEnabled()) {
+            markMenu.add(new Separator());
+            markMenu.add(favoriteAction);
+          }
+
           /* Label */
           ApplicationActionBarAdvisor.fillLabelMenu(manager, selection, new SameShellProvider(fViewer.getTree().getShell()), false);
         }
@@ -1029,6 +1038,9 @@ public class NewsTableControl implements IFeedViewPart {
             if (fViewer.getInput() instanceof NewsBinReference && bin.getId().equals(((NewsBinReference) fViewer.getInput()).getId()))
               continue;
 
+            if (bin.getProperty(SyncUtils.GREADER_FAVORITES_BIN) != null)
+              continue;
+
             moveMenu.add(new MoveCopyNewsToBinAction(selection, bin, true));
           }
 
@@ -1042,6 +1054,9 @@ public class NewsTableControl implements IFeedViewPart {
 
           for (INewsBin bin : newsbins) {
             if (fViewer.getInput() instanceof NewsBinReference && bin.getId().equals(((NewsBinReference) fViewer.getInput()).getId()))
+              continue;
+
+            if (bin.getProperty(SyncUtils.GREADER_FAVORITES_BIN) != null)
               continue;
 
             copyMenu.add(new MoveCopyNewsToBinAction(selection, bin, false));

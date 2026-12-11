@@ -124,6 +124,8 @@ import org.rssowl.ui.internal.actions.MoveCopyNewsToBinAction;
 import org.rssowl.ui.internal.actions.NavigationActionFactory;
 import org.rssowl.ui.internal.actions.OpenInExternalBrowserAction;
 import org.rssowl.ui.internal.actions.OpenNewsAction;
+import org.rssowl.core.util.SyncUtils;
+import org.rssowl.ui.internal.actions.ToggleFavoriteAction;
 import org.rssowl.ui.internal.actions.ToggleReadStateAction;
 import org.rssowl.ui.internal.dialogs.SearchNewsDialog;
 import org.rssowl.ui.internal.editors.feed.NewsBrowserLabelProvider.Dynamic;
@@ -882,6 +884,13 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
           action.setEnabled(!fCurrentSelection.isEmpty());
           markMenu.add(action);
 
+          /* Favorite (synced with the server) */
+          ToggleFavoriteAction favoriteAction = new ToggleFavoriteAction(fCurrentSelection, fBrowser.getControl().getShell());
+          if (favoriteAction.isEnabled()) {
+            markMenu.add(new Separator());
+            markMenu.add(favoriteAction);
+          }
+
           /* Label */
           ApplicationActionBarAdvisor.fillLabelMenu(manager, fCurrentSelection, new SameShellProvider(fBrowser.getControl().getShell()), false);
         }
@@ -910,6 +919,9 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
             if (contained(bin, fCurrentSelection))
               continue;
 
+            if (bin.getProperty(SyncUtils.GREADER_FAVORITES_BIN) != null)
+              continue;
+
             moveMenu.add(new MoveCopyNewsToBinAction(fCurrentSelection, bin, true));
           }
 
@@ -923,6 +935,9 @@ public class NewsBrowserViewer extends ContentViewer implements ILinkHandler {
 
           for (INewsBin bin : newsbins) {
             if (contained(bin, fCurrentSelection))
+              continue;
+
+            if (bin.getProperty(SyncUtils.GREADER_FAVORITES_BIN) != null)
               continue;
 
             copyMenu.add(new MoveCopyNewsToBinAction(fCurrentSelection, bin, false));

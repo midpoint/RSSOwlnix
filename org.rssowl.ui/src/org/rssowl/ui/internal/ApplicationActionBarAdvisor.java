@@ -112,6 +112,7 @@ import org.rssowl.ui.internal.actions.ReloadAllAction;
 import org.rssowl.ui.internal.actions.ReloadTypesAction;
 import org.rssowl.ui.internal.actions.SearchNewsAction;
 import org.rssowl.ui.internal.actions.SendLinkAction;
+import org.rssowl.ui.internal.actions.ToggleFavoriteAction;
 import org.rssowl.ui.internal.actions.ToggleReadStateAction;
 import org.rssowl.ui.internal.actions.UndoAction;
 import org.rssowl.ui.internal.dialogs.CustomizeToolbarDialog;
@@ -1162,6 +1163,13 @@ public class ApplicationActionBarAdvisor extends ActionBarAdvisor {
             action = new MakeNewsStickyAction(selection);
             action.setEnabled(!selection.isEmpty());
             markMenu.add(action);
+
+            /* Favorite (synced with the server) */
+            ToggleFavoriteAction favoriteAction = new ToggleFavoriteAction(selection, getActionBarConfigurer().getWindowConfigurer().getWindow().getShell());
+            if (favoriteAction.isEnabled()) {
+              markMenu.add(new Separator());
+              markMenu.add(favoriteAction);
+            }
           }
 
           /* Label */
@@ -1192,6 +1200,9 @@ public class ApplicationActionBarAdvisor extends ActionBarAdvisor {
             if (activeInput != null && activeInput.getMark().equals(bin))
               continue;
 
+            if (bin.getProperty(SyncUtils.GREADER_FAVORITES_BIN) != null)
+              continue;
+
             moveMenu.add(new MoveCopyNewsToBinAction(selection, bin, true));
           }
 
@@ -1205,6 +1216,9 @@ public class ApplicationActionBarAdvisor extends ActionBarAdvisor {
 
           for (INewsBin bin : newsbins) {
             if (activeInput != null && activeInput.getMark().equals(bin))
+              continue;
+
+            if (bin.getProperty(SyncUtils.GREADER_FAVORITES_BIN) != null)
               continue;
 
             copyMenu.add(new MoveCopyNewsToBinAction(selection, bin, false));

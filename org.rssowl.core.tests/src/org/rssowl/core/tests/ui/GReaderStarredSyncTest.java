@@ -30,6 +30,11 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 import org.rssowl.core.util.SyncUtils;
+import org.rssowl.core.internal.persist.Feed;
+import org.rssowl.core.internal.persist.Guid;
+import org.rssowl.core.internal.persist.NewsBin;
+import org.rssowl.core.persist.INews;
+import org.rssowl.ui.internal.actions.ToggleFavoriteAction;
 import org.rssowl.ui.internal.services.StarredSyncPlan;
 
 import java.util.Arrays;
@@ -111,6 +116,33 @@ public class GReaderStarredSyncTest {
     assertTrue(plan.removeLocal.isEmpty());
     assertTrue(plan.removeRemote.isEmpty());
     assertEquals(set("accountNew", "downloaded"), plan.merged());
+  }
+
+  /**
+   * The favorite toggle finds the bin copy by guid value: a copy created by
+   * the model factory has a different entity id than its source, so an
+   * entity-id based membership test would never match.
+   */
+  @Test
+  public void testFavoriteToggleMatchesByGuid() {
+    NewsBin bin = new NewsBin(1L, new org.rssowl.core.internal.persist.Folder(10L, null, "Root"), "Favorites");
+    Feed feed = new Feed(2L, java.net.URI.create("https://example.org/feed"));
+
+    INews source = new org.rssowl.core.internal.persist.News(3L, feed, new java.util.Date());
+    source.setGuid(new Guid("tag:google.com,2005:reader/item/00000000000000aa", true));
+    INews other = new org.rssowl.core.internal.persist.News(4L, feed, new java.util.Date());
+    other.setGuid(new Guid("tag:google.com,2005:reader/item/00000000000000bb", true));
+
+    assertTrue(ToggleFavoriteAction.isEnabledFor(source, bin));
+    assertFalse(ToggleFavoriteAction.isEnabledFor(source, null));
+    assertEquals(null, ToggleFavoriteAction.findInBin(bin, source));
+
+    INews copy = new org.rssowl.core.internal.persist.News(99L, feed, new java.util.Date());
+    copy.setGuid(new Guid("tag:google.com,2005:reader/item/00000000000000aa", true));
+    assertFalse(copy.getId().equals(source.getId()));
+    bin.addNews(copy);
+    assertEquals(copy, ToggleFavoriteAction.findInBin(bin, source));
+    assertEquals(null, ToggleFavoriteAction.findInBin(bin, other));
   }
 
   /**

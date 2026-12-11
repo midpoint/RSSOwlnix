@@ -132,6 +132,8 @@ public class Messages extends NLS {
   public static String SearchInTypeAction_SEARCH_NEWS;
   public static String SearchNewsAction_SEARCH_NEWS;
 
+  public static String ToggleFavoriteAction_ADD_TO_FAVORITES;
+  public static String ToggleFavoriteAction_REMOVE_FROM_FAVORITES;
   public static String ToggleReadStateAction_NEWS_READ;
   public static String ToggleReadStateAction_NEWS_READ_BINDING;
   public static String UnsubscribeGoogleReaderAction_0;

@@ -59,6 +59,8 @@ import org.eclipse.ui.dialogs.PreferencesUtil;
 import org.rssowl.core.Owl;
 import org.rssowl.core.internal.persist.pref.DefaultPreferences;
 import org.rssowl.core.persist.INews;
+import org.rssowl.core.persist.INewsBin;
+import org.rssowl.core.persist.reference.NewsReference;
 import org.rssowl.core.persist.pref.IPreferenceScope;
 import org.rssowl.core.util.CoreUtils;
 import org.rssowl.core.util.StringUtils;
@@ -72,10 +74,12 @@ import org.rssowl.ui.internal.ShareProvider;
 import org.rssowl.ui.internal.actions.ImportAction;
 import org.rssowl.ui.internal.actions.OpenInBrowserAction;
 import org.rssowl.ui.internal.actions.SendLinkAction;
+import org.rssowl.ui.internal.actions.ToggleFavoriteAction;
 import org.rssowl.ui.internal.dialogs.preferences.SharingPreferencesPage;
 import org.rssowl.ui.internal.util.BrowserUtils;
 import org.rssowl.ui.internal.util.CBrowser;
 import org.rssowl.ui.internal.util.LayoutUtils;
+import org.rssowl.ui.internal.services.GReaderFavoritesSync;
 import org.rssowl.ui.internal.util.MBrowserEmbedded;
 
 import java.util.List;
@@ -99,10 +103,14 @@ public class BrowserBar {
   /* Share Link */
   private static final String SHARE_ACTION = "org.rssowl.ui.internal.editors.feed.ShareLinkAction"; //$NON-NLS-1$
 
+  /* Toggle Favorite */
+  private static final String FAVORITE_ACTION = "org.rssowl.ui.internal.editors.feed.FavoriteLinkAction"; //$NON-NLS-1$
+
   private Composite fParent;
   private Composite fContainer;
   private CBrowser fBrowser;
   private ToolBarManager fNavigationToolBarManager;
+  private ToggleFavoriteAction fFavoriteAction;
   private Text fLocationInput;
   private FeedView fFeedView;
   private boolean fLocationSelectAllOnce = true;
@@ -142,6 +150,7 @@ public class BrowserBar {
       public void changed(LocationEvent event) {
         fNavigationToolBarManager.find(BACK_ACTION).update(IAction.ENABLED);
         fNavigationToolBarManager.find(FORWARD_ACTION).update(IAction.ENABLED);
+        refreshFavoriteAction();
         setBusy(false);
       }
 
@@ -379,6 +388,43 @@ public class BrowserBar {
       }
     });
 
+    /* Toggle Favorite (synchronized with the server) */
+    fFavoriteAction = new ToggleFavoriteAction(StructuredSelection.EMPTY, null) {
+      @Override
+      public void run() {
+        runFavoriteAction();
+      }
+
+      @Override
+      public boolean isChecked() {
+        INews news = resolveDisplayedNews();
+        if (news == null)
+          return false;
+        java.net.URI endpoint = GReaderFavoritesSync.endpointOf(news);
+        INewsBin bin = endpoint != null ? GReaderFavoritesSync.findFavoritesBin(endpoint) : null;
+        return ToggleFavoriteAction.findInBin(bin, news) != null;
+      }
+
+      @Override
+      public boolean isEnabled() {
+        INews news = resolveDisplayedNews();
+        if (news == null)
+          return false;
+        java.net.URI endpoint = GReaderFavoritesSync.endpointOf(news);
+        INewsBin bin = endpoint != null ? GReaderFavoritesSync.findFavoritesBin(endpoint) : null;
+        return ToggleFavoriteAction.isEnabledFor(news, bin);
+      }
+
+      @Override
+      public String getText() {
+        return isChecked() ? org.rssowl.ui.internal.actions.Messages.ToggleFavoriteAction_REMOVE_FROM_FAVORITES
+            : org.rssowl.ui.internal.actions.Messages.ToggleFavoriteAction_ADD_TO_FAVORITES;
+      }
+    };
+    fFavoriteAction.setId(FAVORITE_ACTION);
+    fNavigationToolBarManager.add(new Separator());
+    fNavigationToolBarManager.add(fFavoriteAction);
+
     /* Discover Feeds on Website */
     fNavigationToolBarManager.add(new Separator());
     IAction discoverFeeds = new Action(Messages.BrowserBar_FIND_FEEDS) {
@@ -395,6 +441,56 @@ public class BrowserBar {
     discoverFeeds.setImageDescriptor(OwlUI.getImageDescriptor("icons/etool16/new_bkmrk.gif")); //$NON-NLS-1$
 
     fNavigationToolBarManager.createControl(parent);
+  }
+
+  /* ponytail: the toolbar button delegates to a fresh action on each click so it always reflects the displayed news */
+  private void runFavoriteAction() {
+    INews news = resolveDisplayedNews();
+    if (news == null)
+      return;
+
+    IStructuredSelection selection = new StructuredSelection(new INews[] { news });
+    ToggleFavoriteAction action = new ToggleFavoriteAction(selection, fBrowser != null ? fBrowser.getControl().getShell() : null);
+    if (action.isEnabled()) {
+      action.run();
+      refreshFavoriteAction();
+    }
+  }
+
+  private void refreshFavoriteAction() {
+    if (fFavoriteAction == null || fNavigationToolBarManager == null)
+      return;
+
+    INews news = resolveDisplayedNews();
+    INewsBin bin = null;
+    if (news != null) {
+      java.net.URI endpoint = GReaderFavoritesSync.endpointOf(news);
+      if (endpoint != null)
+        bin = GReaderFavoritesSync.findFavoritesBin(endpoint);
+    }
+
+    boolean enabled = ToggleFavoriteAction.isEnabledFor(news, bin);
+    boolean favorite = ToggleFavoriteAction.findInBin(bin, news) != null;
+    fFavoriteAction.setChecked(favorite);
+    fFavoriteAction.setEnabled(enabled);
+    fFavoriteAction.setText(fFavoriteAction.getText());
+    fFavoriteAction.setToolTipText(fFavoriteAction.getText());
+  }
+
+  private INews resolveDisplayedNews() {
+    Object selection = fFeedView.getNewsBrowserControl().getViewer().getSelection();
+    if (selection instanceof IStructuredSelection) {
+      INews news = ToggleFavoriteAction.resolveNews((IStructuredSelection) selection);
+      if (news != null)
+        return news;
+    }
+
+    Object input = fFeedView.getNewsBrowserControl().getViewer().getInput();
+    if (input instanceof INews)
+      return (INews) input;
+    if (input instanceof NewsReference)
+      return ((NewsReference) input).resolve();
+    return null;
   }
 
   private IStructuredSelection getSelectionFromBrowser() {
