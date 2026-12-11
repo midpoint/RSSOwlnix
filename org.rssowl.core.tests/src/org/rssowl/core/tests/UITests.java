@@ -38,6 +38,7 @@ import org.rssowl.core.tests.ui.MiscUITests;
 import org.rssowl.core.tests.ui.ModelUtilsTest;
 import org.rssowl.core.tests.ui.NewsBrowserViewModelTests;
 import org.rssowl.core.tests.ui.NewsGroupFilterTest;
+import org.rssowl.core.tests.ui.GReaderStarredSyncTest;
 import org.rssowl.core.tests.ui.SyncServiceTest;
 import org.rssowl.core.tests.ui.UndoTest;
 
@@ -62,5 +63,6 @@ import org.rssowl.core.tests.ui.UndoTest;
   DownloadServiceTests.class,
   NewsBrowserViewModelTests.class,
   SyncServiceTest.class,
+  GReaderStarredSyncTest.class,
   UndoTest.class })
 public class UITests {}

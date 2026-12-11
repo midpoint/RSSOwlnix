@@ -56,6 +56,7 @@ class GReaderAccountPage extends WizardPage {
   private Text fUsernameInput;
   private Text fPasswordInput;
   private Text fNameInput;
+  private Button fFavoritesButton;
   private FolderChooser fFolderChooser;
   private Label fStatusLabel;
   private boolean fNameEditedByUser;
@@ -81,6 +82,10 @@ class GReaderAccountPage extends WizardPage {
 
   String getAccountName() {
     return fNameInput.getText().trim();
+  }
+
+  boolean isCreateFavorites() {
+    return fFavoritesButton != null && fFavoritesButton.getSelection();
   }
 
   IFolder getFolder() {
@@ -190,6 +195,14 @@ class GReaderAccountPage extends WizardPage {
         getContainer().updateButtons();
       }
     });
+
+    /* Favorites news bin */
+    new Label(container, SWT.None);
+
+    fFavoritesButton = new Button(container, SWT.CHECK);
+    fFavoritesButton.setText(Messages.GReaderAccountWizard_FAVORITES);
+    fFavoritesButton.setSelection(true);
+    fFavoritesButton.setLayoutData(new GridData(SWT.BEGINNING, SWT.BEGINNING, false, false));
 
     /* Location */
     Composite labelContainer = new Composite(container, SWT.None);

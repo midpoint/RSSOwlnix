@@ -116,6 +116,12 @@ public class SyncUtils {
   public static final String GOOGLE_MARKED_READ = "org.rssowl.pref.GoogleMarkedRead"; //$NON-NLS-1$
   public static final String GOOGLE_LABELS = "org.rssowl.pref.GoogleLabels"; //$NON-NLS-1$
 
+  /** Property marking the local Favorites news bin of a Google Reader API account */
+  public static final String GREADER_FAVORITES_BIN = "org.rssowl.core.GReaderFavoritesBin"; //$NON-NLS-1$
+
+  /** Property holding the starred item keys of the last successful Favorites synchronization */
+  public static final String GREADER_STARRED_KEYS = "org.rssowl.core.GReaderStarredKeys"; //$NON-NLS-1$
+
   /** Google Categories */
   public static final String CATEGORY_STARRED = "user/-/state/com.google/starred"; //$NON-NLS-1$
   public static final String CATEGORY_READ = "user/-/state/com.google/read"; //$NON-NLS-1$

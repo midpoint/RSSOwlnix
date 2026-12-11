@@ -66,6 +66,8 @@ public class Messages extends NLS {
   public static String GReaderAccountWizard_CONNECTING;
   public static String GReaderAccountWizard_DESCRIPTION;
   public static String GReaderAccountWizard_FAILED;
+  public static String GReaderAccountWizard_FAVORITES;
+  public static String GReaderAccountWizard_FAVORITES_BIN;
   public static String GReaderAccountWizard_FEED;
   public static String GReaderAccountWizard_GROUP;
   public static String GReaderAccountWizard_INVALID_SERVER;

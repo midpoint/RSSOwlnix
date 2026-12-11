@@ -1233,8 +1233,10 @@ public class Controller {
     fDownloadService = new DownloadService();
 
     /* Create the Sync Service */
-    if (!InternalOwl.TESTING)
+    if (!InternalOwl.TESTING) {
       fSyncService = new SyncService();
+      org.rssowl.ui.internal.services.GReaderFavoritesSync.startAutoSync();
+    }
 
     /* Register Listeners */
     registerListeners();
@@ -1485,6 +1487,8 @@ public class Controller {
     /* Stop the Sync Service */
     if (fSyncService != null)
       fSyncService.stopService(false);
+
+    org.rssowl.ui.internal.services.GReaderFavoritesSync.stopAutoSync();
 
     /* Shutdown ApplicationServer */
     ApplicationServer.getDefault().shutdown();

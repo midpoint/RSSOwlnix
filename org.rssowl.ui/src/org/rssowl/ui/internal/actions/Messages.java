@@ -126,6 +126,9 @@ public class Messages extends NLS {
   public static String OpenInNewTabAction_OPEN_IN_NEW_TABS;
   public static String OpenNewsAction_OPEN;
   public static String ReloadAllAction_UPDATE_ALL;
+  public static String SyncFavoritesAction_FAILED;
+  public static String SyncFavoritesAction_SYNCING;
+  public static String SyncFavoritesAction_TITLE;
   public static String SearchInTypeAction_SEARCH_NEWS;
   public static String SearchNewsAction_SEARCH_NEWS;
 

@@ -1429,6 +1429,30 @@
       </objectContribution>
       <objectContribution
             adaptable="false"
+            id="org.rssowl.ui.SyncFavoritesContribution"
+            objectClass="java.lang.Object">
+         <action
+               class="org.rssowl.ui.internal.actions.SyncFavoritesAction"
+               enablesFor="1"
+               id="org.rssowl.ui.actions.SyncFavorites"
+               label="%action.label.44"
+               menubarPath="additions"
+               style="push"
+               tooltip="%action.tooltip.9">
+         </action>
+         <visibility>
+            <or>
+               <objectClass
+                     name="org.rssowl.core.persist.INewsBin">
+               </objectClass>
+               <objectClass
+                     name="org.rssowl.core.persist.IFolder">
+               </objectClass>
+            </or>
+         </visibility>
+      </objectContribution>
+      <objectContribution
+            adaptable="false"
             id="org.rssowl.ui.EditSyncAccountContribution"
             objectClass="java.lang.Object">
          <action

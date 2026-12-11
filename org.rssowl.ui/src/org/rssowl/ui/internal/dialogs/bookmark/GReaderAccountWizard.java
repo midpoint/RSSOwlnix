@@ -35,12 +35,14 @@ import org.rssowl.core.persist.IBookMark;
 import org.rssowl.core.persist.IFolder;
 import org.rssowl.core.persist.IMark;
 import org.rssowl.core.persist.IModelFactory;
+import org.rssowl.core.persist.INewsBin;
 import org.rssowl.core.persist.dao.IBookMarkDAO;
 import org.rssowl.core.persist.dao.IFeedDAO;
 import org.rssowl.core.persist.dao.OwlDAO;
 import org.rssowl.core.persist.reference.FeedLinkReference;
 import org.rssowl.core.util.GReaderUtils;
 import org.rssowl.core.util.StringUtils;
+import org.rssowl.core.util.SyncUtils;
 import org.rssowl.ui.internal.Activator;
 import org.rssowl.ui.internal.actions.ReloadTypesAction;
 
@@ -157,6 +159,10 @@ public class GReaderAccountWizard extends Wizard {
     }
 
     createBookMarks(accountEndpoint, accountName, snapshot[0]);
+
+    if (fPage.isCreateFavorites())
+      createFavoritesBin(accountEndpoint, accountName);
+
     return true;
   }
 
@@ -282,6 +288,27 @@ public class GReaderAccountWizard extends Wizard {
     /* Load the new bookmarks */
     if (!createdMarks.isEmpty())
       new ReloadTypesAction(new StructuredSelection(createdMarks.toArray()), getShell()).run();
+  }
+
+  private void createFavoritesBin(URI endpoint, String accountName) {
+    try {
+      IFolder parent = fPage.getFolder();
+      IFolder accountFolder = findFolder(parent, accountName);
+      if (accountFolder == null)
+        return;
+
+      String binName = Messages.GReaderAccountWizard_FAVORITES_BIN;
+      for (IMark mark : accountFolder.getMarks()) {
+        if (mark instanceof INewsBin && binName.equals(mark.getName()))
+          return;
+      }
+
+      INewsBin bin = Owl.getModelFactory().createNewsBin(null, accountFolder, binName);
+      bin.setProperty(SyncUtils.GREADER_FAVORITES_BIN, endpoint.toASCIIString());
+      OwlDAO.save(accountFolder);
+    } catch (Exception e) {
+      Activator.getDefault().logError(e.getMessage(), e);
+    }
   }
 
   private IFolder findFolder(IFolder parent, String name) {

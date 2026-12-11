@@ -110,6 +110,9 @@ public class GReaderClient {
   /* Number of item ids to request per stream/items/contents call */
   private static final int ITEM_CONTENTS_BATCH_SIZE = 100;
 
+  /* Number of items to request per starred stream page */
+  private static final int STARRED_PAGE_SIZE = 1000;
+
   /**
    * A feed subscription as returned by the Google Reader API.
    */
@@ -340,6 +343,68 @@ public class GReaderClient {
         for (int i = 0; i < batchItems.length(); i++)
           items.put(batchItems.opt(i));
       }
+    }
+
+    JSONObject result = new JSONObject();
+    try {
+      result.put(RESPONSE_ITEMS, items);
+    } catch (JSONException e) {
+      throw new GReaderResponseException(Activator.getDefault().createErrorStatus(e.getMessage(), e));
+    }
+
+    return result;
+  }
+
+  /**
+   * Reads all items of the starred stream of an account, following the
+   * continuation tokens of the API.
+   *
+   * @param endpoint the resolved Google Reader API endpoint.
+   * @param authToken the authentication token.
+   * @param monitor a progress monitor.
+   * @return the JSON response holding all starred items in its items array.
+   * @throws ConnectionException in case of any connection or protocol error.
+   */
+  public JSONObject fetchStarredContents(URI endpoint, String authToken, String streamId, IProgressMonitor monitor) throws ConnectionException {
+    JSONArray items = new JSONArray();
+    String continuation = null;
+
+    while (!isCanceled(monitor)) {
+      StringBuilder query = new StringBuilder();
+      query.append("?n=").append(STARRED_PAGE_SIZE); //$NON-NLS-1$
+      query.append("&r=n&output=json&client=RSSOwl&ck=").append(System.currentTimeMillis()); //$NON-NLS-1$
+      if (StringUtils.isSet(continuation))
+        query.append("&c=").append(URLEncoder.encode(continuation, StandardCharsets.UTF_8)); //$NON-NLS-1$
+
+      String path = STREAM_CONTENTS_PATH + encodeStreamPath(streamId) + query;
+      JSONObject page;
+      try {
+        page = parseStreamContents(request(buildEndpointUri(endpoint, path), authToken, false, null, monitor));
+      } catch (GReaderNotFoundException e) {
+        page = null;
+      } catch (GReaderResponseException e) {
+        page = null;
+      }
+
+      if (page == null) {
+        /* The server does not implement stream/contents for this stream */
+        if (items.length() == 0)
+          return fetchStreamContentsByItemIds(endpoint, authToken, streamId, MAX_ITEM_LIMIT, 0, monitor);
+        break;
+      }
+
+      JSONArray pageItems = page.optJSONArray(RESPONSE_ITEMS);
+      if (pageItems == null || pageItems.length() == 0)
+        break;
+
+      for (int i = 0; i < pageItems.length(); i++)
+        items.put(pageItems.opt(i));
+
+      String nextContinuation = optString(page, RESPONSE_CONTINUATION);
+      if (!StringUtils.isSet(nextContinuation) || nextContinuation.equals(continuation))
+        break;
+
+      continuation = nextContinuation;
     }
 
     JSONObject result = new JSONObject();
