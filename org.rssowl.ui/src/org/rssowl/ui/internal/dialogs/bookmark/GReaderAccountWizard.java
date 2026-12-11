@@ -306,6 +306,19 @@ public class GReaderAccountWizard extends Wizard {
       INewsBin bin = Owl.getModelFactory().createNewsBin(null, accountFolder, binName);
       bin.setProperty(SyncUtils.GREADER_FAVORITES_BIN, endpoint.toASCIIString());
       OwlDAO.save(accountFolder);
+
+      /* Fill the bin with the items that are already starred on the server */
+      final INewsBin newBin = bin;
+      org.rssowl.ui.internal.util.JobRunner.runInBackgroundThread(new Runnable() {
+        @Override
+        public void run() {
+          try {
+            org.rssowl.ui.internal.services.GReaderFavoritesSync.synchronize(newBin, null);
+          } catch (Exception e) {
+            Activator.getDefault().logError(e.getMessage(), e);
+          }
+        }
+      });
     } catch (Exception e) {
       Activator.getDefault().logError(e.getMessage(), e);
     }
