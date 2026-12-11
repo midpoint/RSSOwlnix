@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.33
+- Stop Gitee uploads from hanging and publish only regular files
+
 # 3.0.32
 - Sync favorites from the article toolbar and surface the update source
 
