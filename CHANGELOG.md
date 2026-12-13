@@ -1,5 +1,9 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.35
+- Prune old Gitee releases before uploading new assets
+- Upload Gitee assets in parallel and verify them afterwards
+
 # 3.0.34
 - Keep the article editor alive before the browser control exists
 
