@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.34
+- Keep the article editor alive before the browser control exists
+
 # 3.0.33
 - Stop Gitee uploads from hanging and publish only regular files
 
