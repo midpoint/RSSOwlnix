@@ -478,18 +478,27 @@ public class BrowserBar {
   }
 
   private INews resolveDisplayedNews() {
-    Object selection = fFeedView.getNewsBrowserControl().getViewer().getSelection();
-    if (selection instanceof IStructuredSelection) {
-      INews news = ToggleFavoriteAction.resolveNews((IStructuredSelection) selection);
-      if (news != null)
-        return news;
-    }
+    /* ponytail: the toolbar is created before the news browser control, so both may still be null while the part is being built */
+    NewsBrowserControl control = fFeedView.getNewsBrowserControl();
+    if (control == null || control.getViewer() == null)
+      return null;
 
-    Object input = fFeedView.getNewsBrowserControl().getViewer().getInput();
-    if (input instanceof INews)
-      return (INews) input;
-    if (input instanceof NewsReference)
-      return ((NewsReference) input).resolve();
+    try {
+      Object selection = control.getViewer().getSelection();
+      if (selection instanceof IStructuredSelection) {
+        INews news = ToggleFavoriteAction.resolveNews((IStructuredSelection) selection);
+        if (news != null)
+          return news;
+      }
+
+      Object input = control.getViewer().getInput();
+      if (input instanceof INews)
+        return (INews) input;
+      if (input instanceof NewsReference)
+        return ((NewsReference) input).resolve();
+    } catch (RuntimeException e) {
+      /* Selection or input not resolvable (yet); the button stays disabled */
+    }
     return null;
   }
 
