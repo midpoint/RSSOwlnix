@@ -222,43 +222,66 @@ jobs:
           exit 1
         fi
         mapfile -t files < <(printf '%s\n' "${files[@]}" | sort)
-        for file in "${files[@]}"; do
+
+        # ponytail: Gitee's attach endpoint is very slow from GitHub runners in
+        # North America (tens of KB/s), so uploads run in parallel and get a long
+        # per-attempt budget. Disabling Expect avoids multipart 100-continue
+        # stalls in front of Gitee's WAF; HTTP/1.1 keeps the transfer predictable.
+        upload_file() {
+          local file="$1"
+          local name size attempt status started elapsed
           name=$(basename "$file")
           if printf '%s\n' "$existing" | grep -Fxq "$name"; then
             echo "Skipping existing asset ${name}"
-            continue
+            return 0
           fi
 
           size=$(stat -c%s "$file")
           echo "Uploading ${name} (${size} bytes)"
-          # ponytail: Gitee's attach endpoint can stall on large files from overseas
-          # runners with no progress output; --fail-with-body surfaces errors fast and
-          # the long connect/stall timeouts keep a hung upload from eating the job.
-          # Resume support for the multipart attach endpoint is limited, so retry the
-          # whole file at most twice instead of restarting from scratch forever.
-          attempt=1
-          status=""
-          while [ "$attempt" -le 3 ]; do
-            status=$(curl -sS --fail-with-body --connect-timeout 30 --max-time 1800 \
-              --retry 2 --retry-delay 10 --retry-all-errors \
-              -o /tmp/gitee-attach.json -w '%{http_code} %{size_upload} %{time_total}' -X POST \
+          for attempt in 1 2 3; do
+            started=$(date +%s)
+            status=$(curl -sS --fail-with-body --http1.1 -H 'Expect:' \
+              --connect-timeout 30 --max-time 3600 \
+              -o "/tmp/gitee-attach-${name}.json" \
+              -w '%{http_code} %{size_upload} %{time_total}' -X POST \
               "${api}/releases/${release_id}/attach_files?access_token=${GITEE_TOKEN}" \
               -F "file=@${file}" || echo "curl-failed")
-            echo "  attempt ${attempt}: ${status}"
+            elapsed=$(( $(date +%s) - started ))
+            echo "  ${name} attempt ${attempt}: ${status} (${elapsed}s)"
             case "$status" in
-              201*|200*) break ;;
+              201*|200*) return 0 ;;
             esac
-            attempt=$((attempt + 1))
             sleep 15
           done
-          case "$status" in
-            201*|200*) ;;
-            *)
-              echo "Uploading ${name} failed (${status}):" >&2
-              cat /tmp/gitee-attach.json >&2 || true
-              exit 1
-              ;;
-          esac
+          echo "Uploading ${name} failed (${status}):" >&2
+          cat "/tmp/gitee-attach-${name}.json" >&2 || true
+          return 1
+        }
+
+        pids=()
+        for file in "${files[@]}"; do
+          upload_file "$file" &
+          pids+=($!)
         done
+        failed=0
+        for pid in "${pids[@]}"; do
+          wait "$pid" || failed=1
+        done
+        if [ "$failed" -ne 0 ]; then
+          echo "Some release files could not be uploaded to Gitee." >&2
+          exit 1
+        fi
+
+        # Verify that every release file is actually attached on Gitee.
+        attached=$(curl -sS "${api}/releases/${release_id}?access_token=${GITEE_TOKEN}" | jq -r '.assets[]?.name')
+        missing=""
+        for file in "${files[@]}"; do
+          name=$(basename "$file")
+          printf '%s\n' "$attached" | grep -Fxq "$name" || missing="${missing} ${name}"
+        done
+        if [ -n "$missing" ]; then
+          echo "Gitee release is missing assets:${missing}" >&2
+          exit 1
+        fi
 
         echo "Published ${tag} to https://gitee.com/${GITEE_REPO}/releases/tag/${tag}"
