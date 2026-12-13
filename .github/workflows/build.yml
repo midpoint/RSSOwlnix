@@ -169,6 +169,19 @@ jobs:
           "origin/master:refs/heads/master" \
           "refs/tags/${tag}:refs/tags/${tag}"
 
+        # Gitee allows only 1 GB of release attachments per repository and the
+        # API cannot delete single files. Drop releases older than the two newest
+        # ones (tags and source archives stay) so this release has quota room.
+        prune_json=/tmp/gitee-releases.json
+        curl -sS -o "$prune_json" "${api}/releases?access_token=${GITEE_TOKEN}&per_page=100"
+        mapfile -t old_ids < <(jq -r --arg tag "$tag" \
+          'sort_by(.created_at) | reverse | map(select(.tag_name != $tag)) | .[2:] | .[].id' "$prune_json")
+        for old_id in "${old_ids[@]}"; do
+          [ -z "$old_id" ] && continue
+          echo "Removing old Gitee release ${old_id} to free attachment quota"
+          curl -sS -o /dev/null -X DELETE "${api}/releases/${old_id}?access_token=${GITEE_TOKEN}" || true
+        done
+
         # Reuse a release from an earlier run of this job. Gitee answers with
         # JSON null and HTTP 200 when the release does not exist yet.
         release_json=/tmp/gitee-release.json
