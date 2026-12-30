@@ -2543,26 +2543,48 @@ public class OwlUI {
     return null;
   }
 
+  private static boolean fgExplorerVisibleBeforeFullScreen;
+
   /**
    * Switch between full-screen and normal screen.
    */
   public static void toggleFullScreen() {
     Shell shell = OwlUI.getActiveShell();
     if (shell != null) {
-      shell.setFullScreen(!shell.getFullScreen());
+      boolean enteringFullScreen = !shell.getFullScreen();
+      shell.setFullScreen(enteringFullScreen);
+
+      ApplicationWorkbenchWindowAdvisor configurer = ApplicationWorkbenchAdvisor.fgPrimaryApplicationWorkbenchWindowAdvisor;
 
       /* Shell got restored */
-      if (!shell.getFullScreen()) {
-        ApplicationWorkbenchWindowAdvisor configurer = ApplicationWorkbenchAdvisor.fgPrimaryApplicationWorkbenchWindowAdvisor;
-        configurer.setStatusVisible(Owl.getPreferenceService().getGlobalScope().getBoolean(DefaultPreferences.SHOW_STATUS), false);
+      if (!enteringFullScreen) {
+        if (configurer != null)
+          configurer.setStatusVisible(Owl.getPreferenceService().getGlobalScope().getBoolean(DefaultPreferences.SHOW_STATUS), false);
+
+        if (fgExplorerVisibleBeforeFullScreen) {
+          IWorkbenchPage page = OwlUI.getPage();
+          if (page != null && page.findView(BookMarkExplorer.VIEW_ID) == null) {
+            try {
+              page.showView(BookMarkExplorer.VIEW_ID);
+            } catch (PartInitException e) {
+              Activator.getDefault().logError(e.getMessage(), e);
+            }
+          }
+        }
 
         shell.layout(); //Need to layout to avoid screen cheese
       }
 
       /* Shell got fullscreen */
       else {
-        ApplicationWorkbenchWindowAdvisor configurer = ApplicationWorkbenchAdvisor.fgPrimaryApplicationWorkbenchWindowAdvisor;
-        configurer.setStatusVisible(false, true);
+        IWorkbenchPage page = OwlUI.getPage();
+        IViewPart explorerView = page != null ? page.findView(BookMarkExplorer.VIEW_ID) : null;
+        fgExplorerVisibleBeforeFullScreen = explorerView != null;
+        if (page != null && explorerView != null)
+          page.hideView(explorerView);
+
+        if (configurer != null)
+          configurer.setStatusVisible(false, true);
       }
     }
   }
