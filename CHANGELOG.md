@@ -1,5 +1,8 @@
 updates feed: https://xyrio.github.io/RSSOwlnix-site/updates.rss
 
+# 3.0.36
+- Hide bookmark explorer when entering fullscreen
+
 # 3.0.35
 - Prune old Gitee releases before uploading new assets
 - Upload Gitee assets in parallel and verify them afterwards
